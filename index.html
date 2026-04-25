@@ -1,0 +1,1964 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#060e1c">
+<meta name="description" content="Elkamal Manager Pro — نظام إدارة المقاولات الاحترافي">
+<title>Elkamal Manager Pro</title>
+
+<link rel="manifest" href="data:application/manifest+json,{%22name%22:%22Elkamal Manager Pro%22,%22short_name%22:%22Elkamal%22,%22description%22:%22نظام إدارة المقاولات%22,%22start_url%22:%22.%22,%22display%22:%22standalone%22,%22background_color%22:%22%23060e1c%22,%22theme_color%22:%22%23f0a500%22,%22orientation%22:%22portrait%22,%22icons%22:[{%22src%22:%22data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 192 192'%3E%3Crect width='192' height='192' rx='40' fill='%23f0a500'/%3E%3Ctext x='96' y='130' font-size='100' text-anchor='middle' fill='white' font-weight='900' font-family='Arial'%3EEK%3C/text%3E%3C/svg%3E%22,%22sizes%22:%22192x192%22,%22type%22:%22image/svg+xml%22}]}">
+
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;900&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.5.28/jspdf.plugin.autotable.min.js"></script>
+
+<!-- Firebase SDK -->
+<script type="module">
+  import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js';
+  import { getAuth, signInWithEmailAndPassword, createUserWithEmailAndPassword, signOut, onAuthStateChanged } from 'https://www.gstatic.com/firebasejs/10.7.1/firebase-auth.js';
+  import { getFirestore, collection, addDoc, getDocs, deleteDoc, doc, setDoc, query, where } from 'https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js';
+
+  // ══ يحط بياناتك من Firebase هنا ══
+  const FIREBASE_CONFIG = {
+    apiKey: window._FB_API_KEY || '',
+    authDomain: window._FB_AUTH_DOMAIN || '',
+    projectId: window._FB_PROJECT_ID || ''
+  };
+
+  let app, auth, db_fire;
+  let firebaseReady = false;
+
+  if(FIREBASE_CONFIG.apiKey && FIREBASE_CONFIG.projectId) {
+    try {
+      app = initializeApp(FIREBASE_CONFIG);
+      auth = getAuth(app);
+      db_fire = getFirestore(app);
+      firebaseReady = true;
+      window._fbAuth = auth;
+      window._fbDB = db_fire;
+      window._fbReady = true;
+      window._fbFns = { signInWithEmailAndPassword, createUserWithEmailAndPassword, signOut, onAuthStateChanged, collection, addDoc, getDocs, deleteDoc, doc, setDoc, query, where };
+      console.log('✅ Firebase connected');
+    } catch(e) { console.warn('Firebase init failed:', e); }
+  }
+</script>
+
+<style>
+:root {
+  --bg:        #060e1c;
+  --bg2:       #081120;
+  --surface:   #0d1a2e;
+  --surface2:  #111f35;
+  --surface3:  #172640;
+  --gold:      #f0a500;
+  --gold2:     #c98a00;
+  --gold3:     #ffbe35;
+  --gold-dim:  rgba(240,165,0,0.10);
+  --gold-glow: rgba(240,165,0,0.25);
+  --green:     #22c55e;
+  --red:       #ef4444;
+  --blue:      #3b82f6;
+  --purple:    #a855f7;
+  --text:      #e2e8f5;
+  --text2:     #7a93b0;
+  --text3:     #4a6480;
+  --border:    rgba(30,50,80,0.9);
+  --border2:   rgba(240,165,0,0.15);
+  --r:         16px;
+  --r2:        12px;
+  --shadow:    0 8px 32px rgba(0,0,0,0.6);
+}
+
+* { box-sizing:border-box; margin:0; padding:0; -webkit-tap-highlight-color:transparent; }
+html { scroll-behavior:smooth; }
+body {
+  font-family:'Cairo',sans-serif;
+  background:var(--bg); color:var(--text);
+  min-height:100vh; overflow-x:hidden; font-size:14px;
+}
+body::before {
+  content:''; position:fixed; inset:0; z-index:0;
+  background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.03'/%3E%3C/svg%3E");
+  pointer-events:none;
+}
+
+/* ─── LOGIN SCREEN ─── */
+#login-screen {
+  display:none; position:fixed; inset:0; z-index:9999;
+  background:linear-gradient(160deg, #040b16 0%, #0a1628 50%, #040b16 100%);
+  align-items:center; justify-content:center; flex-direction:column; padding:24px;
+}
+#login-screen.show { display:flex; }
+.login-box {
+  width:100%; max-width:380px;
+  background:var(--surface); border:1px solid rgba(240,165,0,0.15);
+  border-radius:24px; padding:32px 24px 28px;
+  box-shadow:0 24px 80px rgba(0,0,0,0.7);
+  animation:fadeIn 0.4s ease;
+}
+.login-logo {
+  text-align:center; margin-bottom:28px;
+}
+.login-logo-icon {
+  width:64px; height:64px; margin:0 auto 12px;
+  background:linear-gradient(135deg, var(--gold3), var(--gold2));
+  border-radius:20px; display:flex; align-items:center; justify-content:center;
+  box-shadow:0 0 0 1px rgba(240,165,0,0.3), 0 8px 32px rgba(240,165,0,0.35);
+  font-size:24px; font-weight:900; color:#fff; letter-spacing:-1px;
+}
+.login-logo-name {
+  font-size:22px; font-weight:900;
+  background:linear-gradient(135deg, var(--gold3), var(--gold));
+  -webkit-background-clip:text; -webkit-text-fill-color:transparent; background-clip:text;
+  letter-spacing:2px;
+}
+.login-logo-sub { font-size:11px; color:var(--text3); margin-top:3px; }
+.login-tabs { display:flex; gap:8px; margin-bottom:22px; }
+.login-tab {
+  flex:1; padding:9px; border-radius:10px; border:1px solid var(--border);
+  background:transparent; color:var(--text3); font-family:'Cairo',sans-serif;
+  font-size:12px; font-weight:700; cursor:pointer; transition:all 0.2s;
+}
+.login-tab.active {
+  background:rgba(240,165,0,0.12); border-color:rgba(240,165,0,0.3); color:var(--gold);
+}
+.login-mode-info {
+  font-size:11px; color:var(--text3); text-align:center;
+  margin-bottom:16px; padding:8px; background:rgba(59,130,246,0.07);
+  border:1px solid rgba(59,130,246,0.15); border-radius:9px; line-height:1.7;
+}
+.login-mode-info b { color:var(--blue); }
+
+/* ─── TOPBAR ─── */
+.topbar {
+  background:linear-gradient(180deg, rgba(8,17,32,0.98) 0%, rgba(6,14,28,0.95) 100%);
+  padding:10px 14px; display:flex; align-items:center; justify-content:space-between;
+  position:sticky; top:0; z-index:200;
+  border-bottom:1px solid var(--border); backdrop-filter:blur(20px); -webkit-backdrop-filter:blur(20px);
+}
+.topbar::after {
+  content:''; position:absolute; bottom:0; left:0; right:0; height:1px;
+  background:linear-gradient(90deg, transparent, var(--gold-glow), transparent);
+}
+.logo { display:flex; align-items:center; gap:10px; }
+.logo-icon {
+  width:42px; height:42px;
+  background:linear-gradient(135deg, var(--gold3), var(--gold2));
+  border-radius:13px; display:flex; align-items:center; justify-content:center;
+  position:relative; overflow:hidden;
+  box-shadow:0 0 0 1px rgba(240,165,0,0.3), 0 4px 16px rgba(240,165,0,0.3);
+}
+.logo-icon::before {
+  content:''; position:absolute; inset:0;
+  background:linear-gradient(135deg, rgba(255,255,255,0.2) 0%, transparent 60%);
+}
+.logo-icon span { font-size:15px; font-weight:900; color:#fff; letter-spacing:-0.5px; position:relative; z-index:1; }
+.logo-name {
+  font-size:17px; font-weight:900;
+  background:linear-gradient(135deg, var(--gold3), var(--gold));
+  -webkit-background-clip:text; -webkit-text-fill-color:transparent; background-clip:text;
+  letter-spacing:1.5px; line-height:1.1;
+}
+.logo-sub { font-size:9px; color:var(--text3); letter-spacing:0.5px; }
+.topbar-btns { display:flex; gap:7px; }
+.hbtn {
+  height:34px; padding:0 12px; background:var(--surface2);
+  border:1px solid var(--border); border-radius:10px;
+  display:flex; align-items:center; gap:5px;
+  color:var(--text2); font-family:'Cairo',sans-serif;
+  font-size:11px; font-weight:700; cursor:pointer; transition:all 0.2s;
+}
+.hbtn:active { transform:scale(0.93); }
+.hbtn.gold {
+  background:linear-gradient(135deg, rgba(240,165,0,0.15), rgba(240,165,0,0.08));
+  border-color:rgba(240,165,0,0.35); color:var(--gold);
+}
+
+/* ─── USER BADGE ─── */
+.user-badge {
+  display:flex; align-items:center; gap:6px;
+  background:rgba(240,165,0,0.08); border:1px solid rgba(240,165,0,0.18);
+  border-radius:10px; padding:4px 10px;
+  font-size:10px; color:var(--gold); font-weight:700; cursor:pointer;
+}
+.user-role-dot {
+  width:7px; height:7px; border-radius:50%; background:var(--green);
+  animation:pulse 2s infinite;
+}
+@keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.5} }
+
+/* ─── INSTALL BANNER ─── */
+#install-banner {
+  display:none; background:linear-gradient(135deg,rgba(240,165,0,0.12),rgba(240,165,0,0.06));
+  border-bottom:1px solid rgba(240,165,0,0.2); padding:10px 14px;
+  align-items:center; justify-content:space-between; gap:10px;
+}
+#install-banner.show { display:flex; }
+.install-text { font-size:11px; color:var(--text2); line-height:1.5; }
+.install-text b { color:var(--gold); }
+#install-btn {
+  flex-shrink:0; padding:7px 14px;
+  background:linear-gradient(135deg, var(--gold), var(--gold2));
+  border:none; border-radius:9px; font-family:'Cairo',sans-serif;
+  font-size:11px; font-weight:800; color:#fff; cursor:pointer; white-space:nowrap;
+}
+
+/* ─── SYNC INDICATOR ─── */
+.sync-bar {
+  display:none; padding:6px 14px; font-size:10px; font-weight:700;
+  align-items:center; gap:7px;
+}
+.sync-bar.show { display:flex; }
+.sync-bar.syncing { background:rgba(59,130,246,0.08); color:var(--blue); border-bottom:1px solid rgba(59,130,246,0.15); }
+.sync-bar.synced  { background:rgba(34,197,94,0.08);  color:var(--green); border-bottom:1px solid rgba(34,197,94,0.15); }
+.sync-bar.offline { background:rgba(239,68,68,0.08);   color:var(--red);   border-bottom:1px solid rgba(239,68,68,0.15); }
+.sync-dot { width:7px; height:7px; border-radius:50%; background:currentColor; }
+
+/* ─── TABS ─── */
+.tabs {
+  display:flex; background:var(--surface); border-bottom:1px solid var(--border);
+  overflow-x:auto; scrollbar-width:none;
+  position:sticky; top:57px; z-index:150;
+}
+.tabs::-webkit-scrollbar { display:none; }
+.tab {
+  flex:1; min-width:68px; padding:9px 4px 8px;
+  text-align:center; font-size:9.5px; font-weight:700;
+  color:var(--text3); cursor:pointer;
+  border-bottom:2px solid transparent; transition:all 0.18s;
+  white-space:nowrap; letter-spacing:0.3px; position:relative;
+}
+.tab.active { color:var(--gold); border-bottom-color:var(--gold); background:rgba(240,165,0,0.05); }
+.tab-ic { font-size:18px; display:block; margin-bottom:2px; }
+
+/* ─── LAYOUT ─── */
+.main { padding:14px; padding-bottom:90px; position:relative; z-index:1; }
+.page { display:none; }
+.page.active { display:block; animation:fadeIn 0.2s ease; }
+@keyframes fadeIn { from{opacity:0;transform:translateY(6px)} to{opacity:1;transform:none} }
+
+/* ─── FIREBASE SETUP CARD ─── */
+.fb-setup-card {
+  background:linear-gradient(135deg,rgba(59,130,246,0.06),rgba(59,130,246,0.02));
+  border:1px solid rgba(59,130,246,0.2); border-radius:var(--r); padding:15px; margin-bottom:14px;
+}
+.fb-setup-title { font-size:12px; font-weight:800; color:var(--blue); margin-bottom:10px; }
+.fb-input { width:100%; background:var(--bg2); border:1.5px solid var(--border); border-radius:10px; padding:9px 12px; color:var(--text); font-family:'Cairo',sans-serif; font-size:12px; outline:none; margin-bottom:8px; transition:border-color 0.2s; }
+.fb-input:focus { border-color:var(--blue); }
+.fb-input::placeholder { color:var(--text3); font-size:11px; }
+
+/* ─── SECTION HEADING ─── */
+.sh {
+  font-size:10.5px; font-weight:800; color:var(--gold);
+  letter-spacing:1.8px; text-transform:uppercase;
+  margin-bottom:12px; display:flex; align-items:center; gap:8px;
+}
+.sh::after { content:''; flex:1; height:1px; background:linear-gradient(90deg,var(--border),transparent); }
+
+/* ─── KPI GRID ─── */
+.kpi-grid { display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-bottom:14px; }
+.kpi {
+  background:var(--surface); border:1px solid var(--border);
+  border-radius:var(--r); padding:14px 12px;
+  display:flex; flex-direction:column; align-items:center;
+  position:relative; overflow:hidden; transition:transform 0.18s;
+}
+.kpi:active { transform:scale(0.97); }
+.kpi::before { content:''; position:absolute; top:0; left:0; right:0; height:2.5px; background:var(--kpi-color, var(--gold)); }
+.kpi::after {
+  content:''; position:absolute; top:-20px; right:-20px;
+  width:60px; height:60px; border-radius:50%;
+  background:radial-gradient(circle, var(--kpi-glow, rgba(240,165,0,0.08)) 0%, transparent 70%);
+}
+.kpi-val { font-size:20px; font-weight:900; color:var(--kpi-color, var(--gold)); line-height:1.1; letter-spacing:-0.5px; }
+.kpi-label { font-size:10px; color:var(--text2); margin-top:5px; font-weight:600; }
+
+/* ─── CARD ─── */
+.card { background:var(--surface); border:1px solid var(--border); border-radius:var(--r); padding:15px; margin-bottom:12px; }
+
+/* ─── LIST ITEM ─── */
+.li {
+  background:var(--surface2); border:1px solid var(--border);
+  border-radius:14px; padding:13px 13px 11px; margin-bottom:9px;
+  position:relative; overflow:hidden; transition:transform 0.15s, border-color 0.15s;
+}
+.li:active { transform:scale(0.99); }
+.li::after {
+  content:''; position:absolute; right:0; top:0; bottom:0;
+  width:3px; background:var(--li-accent, var(--gold));
+  border-radius:0 14px 14px 0;
+}
+.li-head { display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:8px; }
+.li-title { font-size:14px; font-weight:700; }
+.li-sub { font-size:11px; color:var(--text2); margin-top:2px; }
+.li-meta { display:flex; flex-wrap:wrap; gap:6px; }
+.tag { background:rgba(255,255,255,0.04); border:1px solid rgba(255,255,255,0.06); border-radius:7px; padding:3px 9px; font-size:10.5px; color:var(--text2); }
+.tag b { color:var(--text); }
+
+/* ─── BADGES ─── */
+.badge { font-size:10px; font-weight:800; padding:3px 10px; border-radius:20px; letter-spacing:0.3px; }
+.bg-green { background:rgba(34,197,94,0.12); color:var(--green); border:1px solid rgba(34,197,94,0.2); }
+.bg-red   { background:rgba(239,68,68,0.12);  color:var(--red);   border:1px solid rgba(239,68,68,0.2); }
+.bg-gold  { background:rgba(240,165,0,0.12);  color:var(--gold);  border:1px solid rgba(240,165,0,0.2); }
+.bg-blue  { background:rgba(59,130,246,0.12); color:var(--blue);  border:1px solid rgba(59,130,246,0.2); }
+.bg-purple{ background:rgba(168,85,247,0.12); color:var(--purple);border:1px solid rgba(168,85,247,0.2); }
+
+/* ─── BUTTONS ─── */
+.btn { padding:12px 18px; border-radius:12px; font-family:'Cairo',sans-serif; font-size:13px; font-weight:700; cursor:pointer; border:none; transition:all 0.18s; display:inline-flex; align-items:center; justify-content:center; gap:7px; }
+.btn:active { transform:scale(0.95); }
+.btn-primary { background:linear-gradient(135deg, var(--gold3), var(--gold2)); color:#fff; width:100%; box-shadow:0 4px 20px rgba(240,165,0,0.3), inset 0 1px 0 rgba(255,255,255,0.15); }
+.btn-outline { background:transparent; border:1.5px solid var(--gold); color:var(--gold); width:100%; }
+.btn-blue { background:linear-gradient(135deg,rgba(59,130,246,0.2),rgba(59,130,246,0.1)); border:1px solid rgba(59,130,246,0.3); color:var(--blue); width:100%; }
+.btn-del { background:rgba(239,68,68,0.10); color:var(--red); border:1px solid rgba(239,68,68,0.2); padding:7px 11px; font-size:11px; border-radius:9px; }
+.btn-sm { font-size:11px; padding:6px 11px; border-radius:8px; }
+.btn-pdf { background:linear-gradient(135deg,rgba(168,85,247,0.15),rgba(168,85,247,0.08)); border:1px solid rgba(168,85,247,0.25); color:var(--purple); width:100%; margin-top:8px; }
+
+/* ─── FORMS ─── */
+.fg { margin-bottom:12px; }
+.fl { font-size:11px; color:var(--text2); margin-bottom:5px; display:block; font-weight:600; letter-spacing:0.3px; }
+.fi { width:100%; background:var(--bg2); border:1.5px solid var(--border); border-radius:11px; padding:11px 14px; color:var(--text); font-family:'Cairo',sans-serif; font-size:13px; outline:none; transition:border-color 0.2s, box-shadow 0.2s; }
+.fi:focus { border-color:var(--gold); box-shadow:0 0 0 3px rgba(240,165,0,0.08); }
+select.fi { appearance:none; cursor:pointer; }
+.frow { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+
+/* ─── MODAL ─── */
+.overlay { display:none; position:fixed; inset:0; z-index:500; background:rgba(0,0,0,0.85); backdrop-filter:blur(8px); -webkit-backdrop-filter:blur(8px); align-items:flex-end; justify-content:center; }
+.overlay.open { display:flex; }
+.modal { background:var(--surface); border-radius:24px 24px 0 0; border-top:1px solid rgba(240,165,0,0.15); padding:20px 18px 28px; width:100%; max-height:92vh; overflow-y:auto; animation:slideUp 0.28s cubic-bezier(0.4,0,0.2,1); }
+@keyframes slideUp { from{transform:translateY(100%);opacity:0} to{transform:translateY(0);opacity:1} }
+.modal-handle { width:36px; height:4px; border-radius:2px; background:var(--border); margin:0 auto 18px; }
+.modal-title { font-size:17px; font-weight:900; color:var(--gold); margin-bottom:18px; display:flex; align-items:center; gap:8px; }
+.modal-close { position:absolute; left:16px; top:22px; width:32px; height:32px; border-radius:50%; background:var(--surface2); border:1px solid var(--border); display:flex; align-items:center; justify-content:center; font-size:14px; cursor:pointer; color:var(--text2); }
+
+/* ─── CALC BOX ─── */
+.calc-box { background:var(--gold-dim); border:1px solid rgba(240,165,0,0.15); border-radius:13px; padding:13px; margin-bottom:13px; }
+.cr { display:flex; justify-content:space-between; padding:6px 0; font-size:12px; border-bottom:1px solid rgba(255,255,255,0.04); }
+.cr:last-child { border-bottom:none; }
+.cr .cl { color:var(--text2); } .cr .cv { font-weight:700; }
+
+/* ─── MONTH BAR ─── */
+.month-bar { display:flex; gap:7px; overflow-x:auto; scrollbar-width:none; margin-bottom:13px; padding-bottom:3px; }
+.month-bar::-webkit-scrollbar { display:none; }
+.mchip { padding:6px 15px; background:var(--surface2); border:1px solid var(--border); border-radius:20px; font-size:11px; font-weight:700; cursor:pointer; white-space:nowrap; color:var(--text2); transition:all 0.18s; }
+.mchip.active { background:linear-gradient(135deg, var(--gold), var(--gold2)); color:#0a1628; border-color:var(--gold); box-shadow:0 2px 12px rgba(240,165,0,0.4); }
+
+/* ─── TABLE ─── */
+.tbl-wrap { border-radius:13px; overflow:hidden; border:1px solid var(--border); }
+.tbl { width:100%; border-collapse:collapse; font-size:11px; }
+.tbl th { background:var(--bg2); color:var(--text2); padding:9px 5px; font-weight:700; text-align:center; border-bottom:1px solid var(--border); }
+.tbl td { padding:8px 5px; text-align:center; border-bottom:1px solid rgba(255,255,255,0.03); }
+.tbl tr:last-child td { border-bottom:none; }
+.tbl .tot-row { background:rgba(240,165,0,0.08); font-weight:800; color:var(--gold); }
+
+/* ─── EMPTY STATE ─── */
+.empty { text-align:center; padding:44px 20px; color:var(--text3); }
+.empty-ic { font-size:48px; margin-bottom:12px; opacity:0.7; }
+.empty-txt { font-size:13px; line-height:1.6; }
+
+/* ─── SUMMARY ROWS ─── */
+.sr { display:flex; justify-content:space-between; padding:8px 0; border-bottom:1px solid rgba(255,255,255,0.04); font-size:12px; }
+.sr:last-child { border-bottom:none; }
+.sr .sl { color:var(--text2); } .sr .sv { font-weight:700; }
+
+/* ─── FAB ─── */
+.fab { position:fixed; left:18px; bottom:24px; width:56px; height:56px; background:linear-gradient(135deg, var(--gold3), var(--gold2)); border-radius:18px; display:flex; align-items:center; justify-content:center; font-size:28px; cursor:pointer; box-shadow:0 6px 24px rgba(240,165,0,0.5), inset 0 1px 0 rgba(255,255,255,0.2); z-index:100; border:none; transition:transform 0.18s, box-shadow 0.18s; color:#fff; }
+.fab:active { transform:scale(0.9); box-shadow:0 3px 12px rgba(240,165,0,0.3); }
+
+/* ─── TOAST ─── */
+.toast { position:fixed; bottom:88px; left:50%; transform:translateX(-50%) translateY(20px); z-index:999; padding:11px 22px; border-radius:50px; font-size:13px; font-weight:700; pointer-events:none; opacity:0; transition:all 0.25s; white-space:nowrap; max-width:90vw; }
+.toast.show { opacity:1; transform:translateX(-50%) translateY(0); }
+
+/* ─── PROJ REP ─── */
+.proj-rep { background:var(--surface2); border:1px solid var(--border); border-radius:14px; padding:14px; margin-bottom:10px; }
+.proj-rep-name { font-size:14px; font-weight:800; margin-bottom:11px; color:var(--text); }
+.proj-rep-total { display:flex; justify-content:space-between; align-items:center; padding-top:10px; margin-top:5px; border-top:1px solid rgba(240,165,0,0.12); }
+
+/* ─── EXPORT BADGE ─── */
+.export-badge { margin-top:10px; font-size:10.5px; color:var(--green); padding:7px 12px; background:rgba(34,197,94,0.07); border-radius:9px; border:1px solid rgba(34,197,94,0.15); }
+
+/* ─── CONTRACTOR SECTION ─── */
+.contractor-box { background:rgba(168,85,247,0.06); border:1px solid rgba(168,85,247,0.15); border-radius:12px; padding:13px; margin-bottom:12px; }
+.contractor-label { font-size:11px; color:var(--purple); font-weight:700; margin-bottom:8px; }
+
+/* ─── DASHBOARD CHART ─── */
+.mini-chart-wrap { height:80px; display:flex; align-items:flex-end; gap:4px; padding:0 4px; }
+.mini-bar { flex:1; background:var(--gold-dim); border-radius:5px 5px 0 0; border:1px solid rgba(240,165,0,0.1); transition:height 0.4s ease; position:relative; min-height:4px; }
+.mini-bar.fill { background:linear-gradient(180deg,var(--gold3),var(--gold2)); border-color:rgba(240,165,0,0.3); }
+.mini-bar-label { position:absolute; bottom:-18px; left:50%; transform:translateX(-50%); font-size:8px; color:var(--text3); white-space:nowrap; }
+
+/* ─── SETTINGS PAGE ─── */
+.settings-item { display:flex; justify-content:space-between; align-items:center; padding:13px 0; border-bottom:1px solid var(--border); font-size:13px; }
+.settings-item:last-child { border-bottom:none; }
+.toggle { width:44px; height:24px; background:var(--surface3); border-radius:12px; position:relative; cursor:pointer; border:1px solid var(--border); transition:background 0.2s; }
+.toggle.on { background:var(--gold); }
+.toggle-dot { position:absolute; top:2px; right:2px; width:18px; height:18px; background:#fff; border-radius:50%; transition:transform 0.2s; box-shadow:0 1px 4px rgba(0,0,0,0.3); }
+.toggle.on .toggle-dot { transform:translateX(-20px); }
+
+/* ─── STAT CHIP ─── */
+.stat-chip { background:var(--surface3); border:1px solid var(--border); border-radius:10px; padding:8px 13px; display:flex; flex-direction:column; align-items:center; gap:2px; min-width:80px; }
+.stat-chip-val { font-size:15px; font-weight:900; color:var(--gold); }
+.stat-chip-lbl { font-size:9.5px; color:var(--text3); font-weight:600; }
+
+.bottom-hint { position:fixed; bottom:0; left:0; right:0; height:6px; background:linear-gradient(180deg, transparent, rgba(240,165,0,0.05)); pointer-events:none; z-index:50; }
+
+/* SCROLLBAR */
+::-webkit-scrollbar { width:4px; height:4px; }
+::-webkit-scrollbar-track { background:transparent; }
+::-webkit-scrollbar-thumb { background:var(--border); border-radius:4px; }
+</style>
+</head>
+<body>
+
+<!-- ══ LOGIN SCREEN ══ -->
+<div id="login-screen" class="show">
+  <div class="login-box">
+    <div class="login-logo">
+      <div class="login-logo-icon">EK</div>
+      <div class="login-logo-name">ELKAMAL</div>
+      <div class="login-logo-sub">نظام إدارة المقاولات ● Pro Ultimate</div>
+    </div>
+    <div class="login-tabs">
+      <button class="login-tab active" onclick="setLoginMode('local')" id="lt-local">📱 محلي بدون نت</button>
+      <button class="login-tab" onclick="setLoginMode('online')" id="lt-online">☁️ أونلاين</button>
+    </div>
+    <div class="login-mode-info" id="login-info">
+      <b>الوضع المحلي:</b> بياناتك محفوظة على جهازك فقط. يشتغل بدون إنترنت. مناسب للاستخدام الفردي.
+    </div>
+    <div id="online-fields" style="display:none">
+      <input class="fi" type="email" id="l-email" placeholder="البريد الإلكتروني" style="margin-bottom:10px">
+      <input class="fi" type="password" id="l-pass" placeholder="كلمة المرور" style="margin-bottom:10px">
+      <div class="frow" style="margin-bottom:14px">
+        <div class="fg" style="margin-bottom:0"><label class="fl">الدور</label>
+          <select class="fi" id="l-role">
+            <option value="admin">👑 مدير</option>
+            <option value="accountant">📊 محاسب</option>
+          </select>
+        </div>
+      </div>
+      <button class="btn btn-primary" onclick="loginOnline()" style="margin-bottom:8px">🔐 دخول</button>
+      <button class="btn btn-outline" onclick="registerOnline()" style="font-size:12px">📝 إنشاء حساب جديد</button>
+      <div style="text-align:center;margin-top:12px;font-size:10px;color:var(--text3)">محتاج تربط Firebase أول — اضغط <b style="color:var(--gold)">إعدادات Firebase</b> بعد الدخول المحلي</div>
+    </div>
+    <div id="local-fields">
+      <button class="btn btn-primary" onclick="loginLocal()">🚀 دخول مباشر بدون حساب</button>
+    </div>
+  </div>
+</div>
+
+<!-- ══ TOPBAR ══ -->
+<div class="topbar">
+  <div class="logo">
+    <div class="logo-icon"><span>EK</span></div>
+    <div class="logo-text">
+      <div class="logo-name">ELKAMAL</div>
+      <div class="logo-sub">نظام إدارة المقاولات ● Pro</div>
+    </div>
+  </div>
+  <div class="topbar-btns">
+    <button class="hbtn gold" onclick="exportToExcel()">📊 Excel</button>
+    <div class="user-badge" id="user-badge" onclick="showPage('settings')" style="display:none">
+      <div class="user-role-dot"></div>
+      <span id="user-badge-label">مدير</span>
+    </div>
+  </div>
+</div>
+
+<!-- SYNC BAR -->
+<div class="sync-bar offline show" id="sync-bar">
+  <div class="sync-dot"></div>
+  <span id="sync-label">وضع محلي — البيانات على الجهاز</span>
+</div>
+
+<!-- INSTALL BANNER -->
+<div id="install-banner">
+  <div class="install-text"><b>📲 تثبيت التطبيق</b><br>اضغط لتثبيته على هاتفك</div>
+  <button id="install-btn" onclick="installApp()">تثبيت</button>
+</div>
+
+<!-- ══ TABS ══ -->
+<div class="tabs">
+  <div class="tab active" id="tab-dashboard" onclick="showPage('dashboard')"><span class="tab-ic">🏠</span>الرئيسية</div>
+  <div class="tab" id="tab-projects"  onclick="showPage('projects')"><span class="tab-ic">🏗️</span>المشاريع</div>
+  <div class="tab" id="tab-workers"   onclick="showPage('workers')"><span class="tab-ic">👷</span>العمال</div>
+  <div class="tab" id="tab-records"   onclick="showPage('records')"><span class="tab-ic">📅</span>السجلات</div>
+  <div class="tab" id="tab-cash"      onclick="showPage('cash')"><span class="tab-ic">💰</span>الصندوق</div>
+  <div class="tab" id="tab-reports"   onclick="showPage('reports')"><span class="tab-ic">📊</span>التقارير</div>
+  <div class="tab" id="tab-settings"  onclick="showPage('settings')"><span class="tab-ic">⚙️</span>الإعدادات</div>
+</div>
+
+<div class="main">
+
+  <!-- ══ DASHBOARD ══ -->
+  <div class="page active" id="page-dashboard">
+    <div class="kpi-grid" style="grid-template-columns:repeat(2,1fr)">
+      <div class="kpi" style="--kpi-color:var(--gold);--kpi-glow:rgba(240,165,0,0.1)">
+        <div class="kpi-val" id="kpi-proj">0</div><div class="kpi-label">🏗️ المشاريع</div>
+      </div>
+      <div class="kpi" style="--kpi-color:var(--blue);--kpi-glow:rgba(59,130,246,0.1)">
+        <div class="kpi-val" id="kpi-work">0</div><div class="kpi-label">👷 العمال</div>
+      </div>
+      <div class="kpi" style="--kpi-color:var(--green);--kpi-glow:rgba(34,197,94,0.1)">
+        <div class="kpi-val" id="kpi-sal">0</div><div class="kpi-label">💵 رواتب صافي</div>
+      </div>
+      <div class="kpi" style="--kpi-color:var(--red);--kpi-glow:rgba(239,68,68,0.1)">
+        <div class="kpi-val" id="kpi-cash">0</div><div class="kpi-label">🧾 مصروفات</div>
+      </div>
+    </div>
+
+    <!-- Mini Chart -->
+    <div class="card">
+      <div class="sh">📈 الإنفاق الشهري</div>
+      <div class="mini-chart-wrap" id="mini-chart"></div>
+      <div style="display:flex;justify-content:space-between;margin-top:20px;font-size:9px;color:var(--text3)" id="mini-chart-labels"></div>
+    </div>
+
+    <div class="card">
+      <div class="sh">📋 آخر السجلات</div>
+      <div id="dash-recs"></div>
+    </div>
+
+    <div class="card">
+      <div class="sh">🏗️ تكلفة المشاريع</div>
+      <div id="dash-proj"></div>
+    </div>
+
+    <div class="card" style="background:linear-gradient(135deg,rgba(240,165,0,0.06),rgba(240,165,0,0.02));border-color:rgba(240,165,0,0.15)">
+      <div class="sh">📊 تصدير</div>
+      <div style="font-size:12px;color:var(--text2);margin-bottom:14px;line-height:1.8">
+        يصدّر ملف <strong style="color:var(--gold)">Elkamal_Complete.xlsx</strong> باحترافية كاملة: شيت العمال ● المشاريع ● الصندوق ● كل شهر منفصل ● ملخصات
+      </div>
+      <button class="btn btn-primary" onclick="exportToExcel()">📥 تحميل الإكسيل الاحترافي</button>
+      <button class="btn btn-pdf" onclick="exportPDF()">📄 تصدير PDF</button>
+      <div id="last-export-info" style="display:none" class="export-badge">✅ <span id="last-export-time"></span></div>
+    </div>
+  </div>
+
+  <!-- ══ PROJECTS ══ -->
+  <div class="page" id="page-projects">
+    <div class="sh">🏗️ المشاريع</div>
+    <div id="proj-list"></div>
+  </div>
+
+  <!-- ══ WORKERS ══ -->
+  <div class="page" id="page-workers">
+    <div class="sh">👷 العمال والمقاولين</div>
+    <div id="work-list"></div>
+  </div>
+
+  <!-- ══ RECORDS ══ -->
+  <div class="page" id="page-records">
+    <div class="sh">📅 السجلات اليومية</div>
+    <div class="month-bar" id="month-bar"></div>
+    <div id="rec-list"></div>
+    <div id="rec-summary" class="card" style="display:none">
+      <div class="sh">ملخص الشهر</div>
+      <div id="rec-summary-body"></div>
+      <button class="btn btn-pdf" onclick="exportMonthPDF()" style="margin-top:12px">📄 PDF للشهر</button>
+    </div>
+  </div>
+
+  <!-- ══ CASH ══ -->
+  <div class="page" id="page-cash">
+    <div class="sh">💰 الصندوق</div>
+    <div class="kpi-grid" style="margin-bottom:14px">
+      <div class="kpi" style="--kpi-color:var(--green)"><div class="kpi-val" id="cash-in-kpi">0</div><div class="kpi-label">📈 وارد</div></div>
+      <div class="kpi" style="--kpi-color:var(--red)"><div class="kpi-val" id="cash-out-kpi">0</div><div class="kpi-label">📉 صادر</div></div>
+    </div>
+    <div id="cash-list"></div>
+  </div>
+
+  <!-- ══ REPORTS ══ -->
+  <div class="page" id="page-reports">
+    <div style="display:flex;gap:8px;margin-bottom:14px">
+      <button class="btn btn-primary" style="flex:1;padding:10px" onclick="exportPDF()">📄 PDF كامل</button>
+      <button class="btn btn-outline" style="flex:1;padding:10px" onclick="exportToExcel()">📊 Excel</button>
+    </div>
+    <div class="sh">🏗️ تقرير المشاريع</div>
+    <div id="rep-proj"></div>
+    <div class="sh" style="margin-top:16px">👷 تقرير العمال</div>
+    <div id="rep-work"></div>
+  </div>
+
+  <!-- ══ SETTINGS ══ -->
+  <div class="page" id="page-settings">
+    <div class="sh">⚙️ الإعدادات</div>
+
+    <!-- User Info -->
+    <div class="card" id="settings-user-card">
+      <div class="sh">👤 المستخدم الحالي</div>
+      <div id="settings-user-info"></div>
+      <button class="btn btn-outline" style="margin-top:12px" onclick="logout()">🚪 تسجيل الخروج</button>
+    </div>
+
+    <!-- Firebase Setup -->
+    <div class="card fb-setup-card">
+      <div class="fb-setup-title">🔥 ربط Firebase (للحفظ على الإنترنت)</div>
+      <div style="font-size:11px;color:var(--text2);margin-bottom:12px;line-height:1.7">
+        1. ادخل <b style="color:var(--blue)">console.firebase.google.com</b><br>
+        2. اعمل Project جديد<br>
+        3. فعّل Firestore + Authentication (Email/Password)<br>
+        4. حط بياناتك هنا:
+      </div>
+      <input class="fb-input" id="fb-api" placeholder="apiKey: AIzaSy..." value="">
+      <input class="fb-input" id="fb-domain" placeholder="authDomain: myapp.firebaseapp.com" value="">
+      <input class="fb-input" id="fb-project" placeholder="projectId: myapp-12345" value="">
+      <button class="btn btn-blue" onclick="saveFirebaseConfig()">🔥 حفظ وتفعيل Firebase</button>
+      <div id="fb-status" style="margin-top:10px;font-size:11px;color:var(--text3)"></div>
+    </div>
+
+    <!-- Data Management -->
+    <div class="card">
+      <div class="sh">🗄️ البيانات</div>
+      <div class="settings-item">
+        <span>تصدير نسخة احتياطية</span>
+        <button class="btn btn-sm btn-outline" style="width:auto" onclick="exportBackup()">📦 تصدير</button>
+      </div>
+      <div class="settings-item">
+        <span>استيراد نسخة احتياطية</span>
+        <button class="btn btn-sm btn-outline" style="width:auto" onclick="document.getElementById('backup-file').click()">📂 استيراد</button>
+        <input type="file" id="backup-file" accept=".json" style="display:none" onchange="importBackup(event)">
+      </div>
+      <div class="settings-item">
+        <span style="color:var(--red)">حذف كل البيانات</span>
+        <button class="btn btn-sm btn-del" style="width:auto" onclick="clearAllData()">🗑️ حذف</button>
+      </div>
+    </div>
+
+    <div class="card" style="text-align:center;padding:20px">
+      <div style="font-size:28px;margin-bottom:8px">🏗️</div>
+      <div style="font-weight:900;color:var(--gold);margin-bottom:4px">Elkamal Manager Pro</div>
+      <div style="font-size:11px;color:var(--text3)">النسخة الاحترافية الكاملة<br>شامل: Excel • PDF • Firebase • Users</div>
+    </div>
+  </div>
+
+</div><!-- /main -->
+
+<button class="fab" id="fab" onclick="openAddModal()">＋</button>
+<div class="bottom-hint"></div>
+
+<!-- ══════════════ MODALS ══════════════ -->
+
+<!-- ADD PROJECT -->
+<div class="overlay" id="mo-proj">
+  <div class="modal">
+    <div class="modal-handle"></div>
+    <span class="modal-close" onclick="closeModal('mo-proj')">✕</span>
+    <div class="modal-title" id="proj-modal-title">🏗️ مشروع جديد</div>
+    <div class="fg"><label class="fl">اسم المشروع *</label><input class="fi" id="p-name" placeholder="مثال: مشروع العمارة السكنية"></div>
+    <div class="frow">
+      <div class="fg"><label class="fl">العميل</label><input class="fi" id="p-client" placeholder="اسم العميل"></div>
+      <div class="fg"><label class="fl">الموقع</label><input class="fi" id="p-loc" placeholder="القاهرة"></div>
+    </div>
+    <div class="frow">
+      <div class="fg"><label class="fl">قيمة العقد (ج)</label><input class="fi" type="number" id="p-val" placeholder="0"></div>
+      <div class="fg"><label class="fl">تاريخ البداية</label><input class="fi" type="date" id="p-start"></div>
+    </div>
+    <div class="fg"><label class="fl">الحالة</label>
+      <select class="fi" id="p-status">
+        <option value="active">🟢 نشط</option>
+        <option value="done">✅ منتهي</option>
+        <option value="paused">⏸️ موقوف</option>
+      </select>
+    </div>
+    <button class="btn btn-primary" onclick="saveProject()">💾 حفظ المشروع</button>
+  </div>
+</div>
+
+<!-- ADD WORKER -->
+<div class="overlay" id="mo-work">
+  <div class="modal">
+    <div class="modal-handle"></div>
+    <span class="modal-close" onclick="closeModal('mo-work')">✕</span>
+    <div class="modal-title" id="work-modal-title">👷 عامل / مقاول جديد</div>
+    <div class="fg"><label class="fl">الاسم الكامل *</label><input class="fi" id="w-name" placeholder="الاسم الكامل"></div>
+    <div class="frow">
+      <div class="fg"><label class="fl">الأجر اليومي (ج) *</label><input class="fi" type="number" id="w-rate" placeholder="0"></div>
+      <div class="fg"><label class="fl">رقم الهاتف</label><input class="fi" id="w-phone" placeholder="01XXXXXXXXX"></div>
+    </div>
+    <div class="fg"><label class="fl">النوع / التخصص</label>
+      <select class="fi" id="w-type" onchange="toggleContractorFields(this.value)">
+        <option>نجار</option><option>حداد</option><option>بناء</option>
+        <option>سباك</option><option>كهربائي</option><option>عامل عام</option>
+        <option>مراقب</option><option>مقاول</option><option>موظف (راتب شهري)</option><option>أخرى</option>
+      </select>
+    </div>
+    <!-- Contractor extra fields -->
+    <div class="contractor-box" id="contractor-fields" style="display:none">
+      <div class="contractor-label">👷‍♂️ بيانات المقاول</div>
+      <div class="frow">
+        <div class="fg"><label class="fl">عدد العمال تحته</label><input class="fi" type="number" id="w-workers-count" placeholder="0" value="0"></div>
+        <div class="fg"><label class="fl">سعر الاتفاق الكلي (ج)</label><input class="fi" type="number" id="w-contract-price" placeholder="0" value="0"></div>
+      </div>
+      <div style="font-size:10px;color:var(--text3);margin-top:5px">⚠️ للمقاول: الأجر اليومي × الأيام × عدد العمال = الإجمالي</div>
+    </div>
+    <!-- SALARY EMPLOYEE FIELDS -->
+    <div class="contractor-box" id="salary-fields" style="display:none;border-color:rgba(59,130,246,0.3);background:rgba(59,130,246,0.05)">
+      <div class="contractor-label" style="color:#3b82f6">💼 بيانات الموظف (راتب شهري)</div>
+      <div class="frow">
+        <div class="fg"><label class="fl">الراتب الشهري (ج) *</label><input class="fi" type="number" id="w-monthly-salary" placeholder="0" value="0"></div>
+        <div class="fg"><label class="fl">أيام العمل في الشهر</label><input class="fi" type="number" id="w-work-days" placeholder="26" value="26"></div>
+      </div>
+      <div style="font-size:10px;color:var(--text3);margin-top:5px">⚡ قيمة اليوم = الراتب ÷ أيام العمل — الغياب يُخصم تلقائياً</div>
+    </div>
+    <button class="btn btn-primary" onclick="saveWorker()">💾 حفظ</button>
+  </div>
+</div>
+
+<!-- ADD RECORD -->
+<div class="overlay" id="mo-rec">
+  <div class="modal">
+    <div class="modal-handle"></div>
+    <span class="modal-close" onclick="closeModal('mo-rec')">✕</span>
+    <div class="modal-title" id="rec-modal-title">📅 سجل يومي جديد</div>
+    <div class="frow">
+      <div class="fg"><label class="fl">التاريخ *</label><input class="fi" type="date" id="r-date"></div>
+      <div class="fg"><label class="fl">عدد الأيام</label><input class="fi" type="number" id="r-days" value="1" min="0.5" step="0.5" oninput="updateCalc()"></div>
+    </div>
+    <div class="fg"><label class="fl">العامل *</label>
+      <select class="fi" id="r-worker" onchange="workerSelected()"><option value="">-- اختر العامل --</option></select>
+    </div>
+    <div class="fg"><label class="fl">المشروع *</label>
+      <select class="fi" id="r-project"><option value="">-- اختر المشروع --</option></select>
+    </div>
+    <div class="frow">
+      <div class="fg"><label class="fl">الأجر اليومي (ج)</label><input class="fi" type="number" id="r-rate" placeholder="تلقائي" oninput="updateCalc()"></div>
+      <div class="fg"><label class="fl">السلفة (ج)</label><input class="fi" type="number" id="r-adv" value="0" oninput="updateCalc()"></div>
+    </div>
+    <!-- Contractor multiplier -->
+    <div id="rec-contractor-row" style="display:none;margin-bottom:12px">
+      <label class="fl">عدد العمال (للمقاول)</label>
+      <input class="fi" type="number" id="r-workers-count" value="1" min="1" oninput="updateCalc()">
+    </div>
+    <div class="calc-box">
+      <div class="cr"><span class="cl">الإجمالي (أيام × أجر × عمال)</span><span class="cv" id="c-total" style="color:var(--gold)">0 ج</span></div>
+      <div class="cr"><span class="cl">السلفة المخصومة</span><span class="cv" id="c-adv" style="color:var(--red)">0 ج</span></div>
+      <div class="cr"><span class="cl">الصافي المستحق</span><span class="cv" id="c-net" style="color:var(--green);font-size:14px">0 ج</span></div>
+    </div>
+    <!-- Absence type for salary employees -->
+    <div id="rec-absence-row" style="display:none;background:rgba(59,130,246,0.07);border:1px solid rgba(59,130,246,0.2);border-radius:10px;padding:10px;margin-bottom:10px">
+      <label class="fl" style="color:#3b82f6;margin-bottom:6px">📋 نوع الغياب</label>
+      <select class="fi" id="r-absence-type" onchange="updateCalc()">
+        <option value="absent">❌ غياب (يُخصم)</option>
+        <option value="sick">🏥 مرضي (لا يُخصم)</option>
+        <option value="present">✅ حضور</option>
+      </select>
+    </div>
+    <div class="fg"><label class="fl">ملاحظات</label><input class="fi" id="r-notes" placeholder="اختياري"></div>
+    <button class="btn btn-primary" onclick="saveRecord()">💾 حفظ السجل</button>
+  </div>
+</div>
+
+<!-- ADD CASH -->
+<div class="overlay" id="mo-cash">
+  <div class="modal">
+    <div class="modal-handle"></div>
+    <span class="modal-close" onclick="closeModal('mo-cash')">✕</span>
+    <div class="modal-title">💰 حركة صندوق</div>
+    <div class="frow">
+      <div class="fg"><label class="fl">التاريخ</label><input class="fi" type="date" id="c-date"></div>
+      <div class="fg"><label class="fl">النوع</label>
+        <select class="fi" id="c-type">
+          <option value="out">🔴 صرف</option>
+          <option value="in">🟢 إيراد</option>
+        </select>
+      </div>
+    </div>
+    <div class="fg"><label class="fl">البند / الوصف</label><input class="fi" id="c-desc" placeholder="مثال: شراء حديد..."></div>
+    <div class="frow">
+      <div class="fg"><label class="fl">المبلغ (ج) *</label><input class="fi" type="number" id="c-amount" placeholder="0"></div>
+      <div class="fg"><label class="fl">المشروع</label>
+        <select class="fi" id="c-proj"><option value="">-- عام --</option></select>
+      </div>
+    </div>
+    <button class="btn btn-primary" onclick="saveCash()">💾 حفظ الحركة</button>
+  </div>
+</div>
+
+<!-- TOAST -->
+<div class="toast" id="toast"></div>
+
+<script>
+// ═══════════════════════════════════════════
+//  LOCAL DATABASE
+// ═══════════════════════════════════════════
+const DB = {
+  get: k => { try { return JSON.parse(localStorage.getItem('ek_'+k)||'[]'); } catch{return[];} },
+  set: (k,v) => localStorage.setItem('ek_'+k, JSON.stringify(v)),
+  save(k, item) {
+    const arr = this.get(k);
+    if(item.id) {
+      const i = arr.findIndex(x=>x.id===item.id);
+      i>=0 ? arr[i]=item : arr.push(item);
+    } else {
+      item.id = Date.now() + Math.random();
+      arr.push(item);
+    }
+    this.set(k, arr); return item;
+  },
+  del: (k,id) => DB.set(k, DB.get(k).filter(x=>x.id!=id))
+};
+
+// ═══════════════════════════════════════════
+//  AUTH STATE
+// ═══════════════════════════════════════════
+let currentUser = null;
+let currentRole = 'admin'; // admin | accountant
+let useFirebase = false;
+
+function loginLocal() {
+  currentUser = { uid:'local', email:'مستخدم محلي', displayName:'مستخدم محلي' };
+  currentRole = 'admin';
+  document.getElementById('login-screen').classList.remove('show');
+  document.getElementById('user-badge').style.display='flex';
+  document.getElementById('user-badge-label').textContent='مدير ● محلي';
+  updateSyncBar('offline', '📱 وضع محلي — البيانات على الجهاز');
+  renderDash();
+  updateSettingsUser();
+}
+
+async function loginOnline() {
+  const email = document.getElementById('l-email').value;
+  const pass  = document.getElementById('l-pass').value;
+  if(!email||!pass){ toast('⚠️ أدخل البريد وكلمة المرور','#ef4444'); return; }
+  if(!window._fbReady){ toast('⚠️ لم يتم ربط Firebase بعد — استخدم الدخول المحلي أولاً','#ef4444'); return; }
+  try {
+    const {signInWithEmailAndPassword} = window._fbFns;
+    const cred = await signInWithEmailAndPassword(window._fbAuth, email, pass);
+    currentUser = cred.user;
+    currentRole = document.getElementById('l-role').value;
+    useFirebase = true;
+    document.getElementById('login-screen').classList.remove('show');
+    document.getElementById('user-badge').style.display='flex';
+    document.getElementById('user-badge-label').textContent = currentRole==='admin'?'👑 مدير':'📊 محاسب';
+    updateSyncBar('synced','☁️ أونلاين — Firebase متصل');
+    toast('✅ مرحباً '+currentUser.email);
+    renderDash(); updateSettingsUser();
+  } catch(e) { toast('❌ خطأ: '+e.message,'#ef4444'); }
+}
+
+async function registerOnline() {
+  const email = document.getElementById('l-email').value;
+  const pass  = document.getElementById('l-pass').value;
+  if(!email||!pass){ toast('⚠️ أدخل البريد وكلمة المرور','#ef4444'); return; }
+  if(!window._fbReady){ toast('⚠️ لم يتم ربط Firebase','#ef4444'); return; }
+  try {
+    const {createUserWithEmailAndPassword} = window._fbFns;
+    const cred = await createUserWithEmailAndPassword(window._fbAuth, email, pass);
+    currentUser = cred.user; currentRole = 'admin'; useFirebase = true;
+    document.getElementById('login-screen').classList.remove('show');
+    updateSyncBar('synced','☁️ Firebase متصل');
+    toast('✅ تم إنشاء الحساب بنجاح!');
+    renderDash(); updateSettingsUser();
+  } catch(e) { toast('❌ '+e.message,'#ef4444'); }
+}
+
+function logout() {
+  if(confirm('هل تريد تسجيل الخروج؟')) {
+    if(useFirebase && window._fbAuth) { const {signOut}=window._fbFns; signOut(window._fbAuth).catch(()=>{}); }
+    currentUser=null; useFirebase=false;
+    document.getElementById('login-screen').classList.add('show');
+    document.getElementById('user-badge').style.display='none';
+  }
+}
+
+function updateSettingsUser() {
+  const el = document.getElementById('settings-user-info');
+  if(!currentUser) return;
+  el.innerHTML=`
+    <div class="sr"><span class="sl">الاسم</span><span class="sv">${currentUser.displayName||currentUser.email}</span></div>
+    <div class="sr"><span class="sl">الدور</span><span class="sv"><span class="badge ${currentRole==='admin'?'bg-gold':'bg-blue'}">${currentRole==='admin'?'👑 مدير':'📊 محاسب'}</span></span></div>
+    <div class="sr"><span class="sl">وضع الحفظ</span><span class="sv">${useFirebase?'☁️ Firebase أونلاين':'📱 محلي (localStorage)'}</span></div>`;
+}
+
+// ═══════════════════════════════════════════
+//  LOGIN UI
+// ═══════════════════════════════════════════
+let loginMode = 'local';
+function setLoginMode(m) {
+  loginMode = m;
+  document.getElementById('lt-local').classList.toggle('active', m==='local');
+  document.getElementById('lt-online').classList.toggle('active', m==='online');
+  document.getElementById('local-fields').style.display = m==='local'?'':'none';
+  document.getElementById('online-fields').style.display = m==='online'?'':'none';
+  document.getElementById('login-info').innerHTML = m==='local'
+    ? '<b>الوضع المحلي:</b> بياناتك محفوظة على جهازك فقط. يشتغل بدون إنترنت.'
+    : '<b>الوضع الأونلاين:</b> بياناتك على Firebase. تفتح من أي جهاز. محتاج إنترنت.';
+}
+
+// ═══════════════════════════════════════════
+//  FIREBASE CONFIG SAVE
+// ═══════════════════════════════════════════
+function saveFirebaseConfig() {
+  const api    = document.getElementById('fb-api').value.trim();
+  const domain = document.getElementById('fb-domain').value.trim();
+  const proj   = document.getElementById('fb-project').value.trim();
+  if(!api||!domain||!proj){ toast('⚠️ أدخل كل البيانات','#ef4444'); return; }
+  localStorage.setItem('ek_fb_config', JSON.stringify({apiKey:api,authDomain:domain,projectId:proj}));
+  document.getElementById('fb-status').innerHTML = '<span style="color:var(--green)">✅ تم الحفظ. أعد تحميل الصفحة لتفعيل Firebase</span>';
+  toast('✅ تم حفظ إعدادات Firebase — أعد التحميل');
+}
+
+// Load saved FB config on startup
+(()=>{
+  try {
+    const saved = JSON.parse(localStorage.getItem('ek_fb_config')||'{}');
+    if(saved.apiKey) {
+      document.getElementById('fb-api').value    = saved.apiKey;
+      document.getElementById('fb-domain').value = saved.authDomain||'';
+      document.getElementById('fb-project').value= saved.projectId||'';
+      window._FB_API_KEY     = saved.apiKey;
+      window._FB_AUTH_DOMAIN = saved.authDomain;
+      window._FB_PROJECT_ID  = saved.projectId;
+    }
+  } catch(e){}
+})();
+
+// ═══════════════════════════════════════════
+//  SYNC BAR
+// ═══════════════════════════════════════════
+function updateSyncBar(state, msg) {
+  const bar = document.getElementById('sync-bar');
+  bar.className = 'sync-bar show '+state;
+  document.getElementById('sync-label').textContent = msg;
+}
+
+// ═══════════════════════════════════════════
+//  HELPERS
+// ═══════════════════════════════════════════
+const fmt  = n => Number(n||0).toLocaleString('ar-EG');
+const today = () => new Date().toISOString().split('T')[0];
+const MO   = ['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'];
+const MO_EN= ['January','February','March','April','May','June','July','August','September','October','November','December'];
+const MO_SH= ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+const MONTH_LABEL = m => { if(!m)return''; const[y,mo]=m.split('-'); return `${MO[+mo-1]} ${y}`; };
+const MONTH_FULL  = m => { if(!m)return''; const[y,mo]=m.split('-'); return `${MO_EN[+mo-1]} ${y}`; };
+
+function toast(msg, color='#22c55e') {
+  const t=document.getElementById('toast');
+  t.textContent=msg; t.style.background=color; t.style.color='#fff';
+  t.classList.add('show');
+  setTimeout(()=>t.classList.remove('show'),2800);
+}
+
+// ═══════════════════════════════════════════
+//  PWA
+// ═══════════════════════════════════════════
+let deferredPrompt=null;
+window.addEventListener('beforeinstallprompt', e=>{
+  e.preventDefault(); deferredPrompt=e;
+  document.getElementById('install-banner').classList.add('show');
+});
+async function installApp() {
+  if(!deferredPrompt){ toast('افتح في Chrome واضغط "Add to Home Screen"','#3b82f6'); return; }
+  deferredPrompt.prompt();
+  const{outcome}=await deferredPrompt.userChoice;
+  if(outcome==='accepted'){ toast('✅ تم التثبيت!'); document.getElementById('install-banner').classList.remove('show'); }
+  deferredPrompt=null;
+}
+window.addEventListener('appinstalled',()=>{ document.getElementById('install-banner').classList.remove('show'); toast('✅ تم التثبيت بنجاح!'); });
+
+if('serviceWorker' in navigator) {
+  window.addEventListener('load',()=>{
+    const swCode=`const CACHE='elkamal-v3';const ASSETS=[self.location.href];self.addEventListener('install',e=>{e.waitUntil(caches.open(CACHE).then(c=>c.addAll(ASSETS)));self.skipWaiting();});self.addEventListener('activate',e=>{e.waitUntil(clients.claim());});self.addEventListener('fetch',e=>{e.respondWith(caches.match(e.request).then(r=>r||fetch(e.request)));});`;
+    const blob=new Blob([swCode],{type:'application/javascript'});
+    navigator.serviceWorker.register(URL.createObjectURL(blob)).catch(()=>{});
+  });
+}
+
+// ═══════════════════════════════════════════
+//  NAVIGATION
+// ═══════════════════════════════════════════
+let curPage='dashboard';
+function showPage(p) {
+  document.querySelectorAll('.page').forEach(x=>x.classList.remove('active'));
+  document.querySelectorAll('.tab').forEach(x=>x.classList.remove('active'));
+  document.getElementById('page-'+p)?.classList.add('active');
+  document.getElementById('tab-'+p)?.classList.add('active');
+  curPage=p; renderPage(p);
+  window.scrollTo({top:0,behavior:'smooth'});
+}
+function renderPage(p) {
+  const fn={dashboard:renderDash,projects:renderProjects,workers:renderWorkers,records:renderRecords,cash:renderCash,reports:renderReports,settings:()=>updateSettingsUser()};
+  fn[p]?.();
+}
+
+// ═══════════════════════════════════════════
+//  MODAL MANAGEMENT
+// ═══════════════════════════════════════════
+const PAGE_MODAL={dashboard:'mo-rec',projects:'mo-proj',workers:'mo-work',records:'mo-rec',cash:'mo-cash',reports:'mo-proj',settings:'mo-proj'};
+function openAddModal() { openModal(PAGE_MODAL[curPage]||'mo-rec'); }
+function openModal(id) { setupModal(id); document.getElementById(id).classList.add('open'); }
+function closeModal(id) { document.getElementById(id).classList.remove('open'); }
+document.querySelectorAll('.overlay').forEach(o=>{
+  o.addEventListener('click',e=>{ if(e.target===o) o.classList.remove('open'); });
+});
+
+function setupModal(id) {
+  const workers=DB.get('workers'), projects=DB.get('projects');
+  if(id==='mo-rec'){
+    document.getElementById('r-date').value=today();
+    populateSel('r-worker', workers, 'اختر العامل');
+    populateSel('r-project', projects, 'اختر المشروع');
+    document.getElementById('r-rate').value='';
+    document.getElementById('r-adv').value='0';
+    document.getElementById('r-days').value='1';
+    document.getElementById('r-notes').value='';
+    updateCalc();
+  }
+  if(id==='mo-cash'){
+    document.getElementById('c-date').value=today();
+    document.getElementById('c-amount').value='';
+    document.getElementById('c-desc').value='';
+    populateSel('c-proj', projects, 'عام', true);
+  }
+  if(id==='mo-proj'){
+    ['p-name','p-client','p-loc','p-val','p-start'].forEach(i=>document.getElementById(i).value='');
+    document.getElementById('p-status').value='active';
+  }
+  if(id==='mo-work'){
+    ['w-name','w-rate','w-phone'].forEach(i=>document.getElementById(i).value='');
+    document.getElementById('w-type').value='نجار';
+    toggleContractorFields('نجار');
+  }
+}
+
+function populateSel(selId, items, placeholder, allowEmpty=true) {
+  const sel=document.getElementById(selId);
+  sel.innerHTML=`<option value="">-- ${placeholder} --</option>`+items.map(i=>`<option value="${i.id}">${i.name}</option>`).join('');
+}
+
+function toggleContractorFields(type) {
+  document.getElementById('contractor-fields').style.display = type==='مقاول'?'':'none';
+  document.getElementById('salary-fields').style.display     = type==='موظف (راتب شهري)'?'':'none';
+  // For salary employee, show absence row in records modal if open
+  const isSalary = type==='موظف (راتب شهري)';
+  document.getElementById('w-rate').placeholder = isSalary ? 'يُحسب تلقائياً من الراتب' : '0';
+}
+
+function workerSelected() {
+  const wId=document.getElementById('r-worker').value;
+  const w=DB.get('workers').find(x=>x.id==wId);
+  if(w){ document.getElementById('r-rate').value=w.rate; }
+  const isContractor = w?.type==='مقاول';
+  const isSalary     = w?.type==='موظف (راتب شهري)';
+  document.getElementById('rec-contractor-row').style.display=isContractor?'':'none';
+  document.getElementById('rec-absence-row').style.display=isSalary?'':'none';
+  if(isSalary) {
+    document.getElementById('r-days').placeholder='عدد أيام الغياب أو الحضور';
+    document.getElementById('r-absence-type').value='present';
+  } else {
+    document.getElementById('r-days').placeholder='';
+  }
+  updateCalc();
+}
+
+function updateCalc() {
+  const days=parseFloat(document.getElementById('r-days').value)||0;
+  const rate=parseFloat(document.getElementById('r-rate').value)||0;
+  const adv =parseFloat(document.getElementById('r-adv').value)||0;
+  const wId=document.getElementById('r-worker').value;
+  const w=DB.get('workers').find(x=>x.id==wId);
+  const wcount = w?.type==='مقاول' ? (parseFloat(document.getElementById('r-workers-count').value)||1) : 1;
+  let tot, net;
+  if(w?.type==='موظف (راتب شهري)') {
+    const absType = document.getElementById('r-absence-type')?.value||'present';
+    const dayRate = w.monthlySalary&&w.workDays ? w.monthlySalary/w.workDays : rate;
+    if(absType==='absent')      { tot=0; net=-(days*dayRate); }
+    else if(absType==='sick')   { tot=0; net=0; }
+    else                        { tot=days*dayRate; net=tot-adv; }
+    document.getElementById('c-total').textContent = absType==='absent'?'خصم '+fmt(days*dayRate)+' ج' : fmt(tot)+' ج';
+    document.getElementById('c-adv').textContent   = fmt(adv)+' ج';
+    document.getElementById('c-net').textContent   = (net<0?'- ':'')+fmt(Math.abs(net))+' ج';
+    document.getElementById('c-net').style.color   = net<0?'var(--red)':'var(--green)';
+  } else {
+    tot = days * rate * wcount;
+    net = tot - adv;
+    document.getElementById('c-total').textContent=fmt(tot)+' ج';
+    document.getElementById('c-adv').textContent  =fmt(adv)+' ج';
+    document.getElementById('c-net').textContent  =fmt(net)+' ج';
+    document.getElementById('c-net').style.color='var(--green)';
+  }
+}
+
+// ═══════════════════════════════════════════
+//  SAVE FUNCTIONS
+// ═══════════════════════════════════════════
+function saveProject() {
+  const name=document.getElementById('p-name').value.trim();
+  if(!name){ toast('⚠️ أدخل اسم المشروع','#ef4444'); return; }
+  const editId = window._editProjectId||null;
+  const item={name,client:document.getElementById('p-client').value,location:document.getElementById('p-loc').value,value:+document.getElementById('p-val').value||0,start:document.getElementById('p-start').value,status:document.getElementById('p-status').value};
+  if(editId){ item.id=editId; const recs=DB.get('records').map(r=>r.projectId==editId?{...r,projectName:name}:r); DB.set('records',recs); const csh=DB.get('cash').map(c=>c.projectId==editId?{...c,projectName:name}:c); DB.set('cash',csh); }
+  window._editProjectId=null;
+  document.getElementById('proj-modal-title').textContent='🏗️ مشروع جديد';
+  DB.save('projects',item);
+  closeModal('mo-proj'); toast(editId?'✅ تم تعديل المشروع':'✅ تم حفظ المشروع'); renderProjects();
+}
+
+function saveWorker() {
+  const name=document.getElementById('w-name').value.trim();
+  const type=document.getElementById('w-type').value;
+  let rate=+document.getElementById('w-rate').value||0;
+  const editId=window._editWorkerId||null;
+  const item={name,rate,phone:document.getElementById('w-phone').value,type};
+  if(type==='مقاول'){
+    item.workersCount=+document.getElementById('w-workers-count').value||0;
+    item.contractPrice=+document.getElementById('w-contract-price').value||0;
+  }
+  if(type==='موظف (راتب شهري)'){
+    item.monthlySalary=+document.getElementById('w-monthly-salary').value||0;
+    item.workDays=+document.getElementById('w-work-days').value||26;
+    item.rate=item.monthlySalary&&item.workDays?+(item.monthlySalary/item.workDays).toFixed(2):rate;
+  }
+  if(!name||!item.rate){ toast('⚠️ أدخل الاسم والأجر','#ef4444'); return; }
+  if(editId){ item.id=editId; const recs=DB.get('records').map(r=>r.workerId==editId?{...r,workerName:name,workerType:type}:r); DB.set('records',recs); }
+  window._editWorkerId=null;
+  document.getElementById('work-modal-title').textContent='👷 عامل / مقاول جديد';
+  DB.save('workers',item);
+  closeModal('mo-work'); toast(editId?'✅ تم تعديل العامل':'✅ تم حفظ العامل'); renderWorkers();
+}
+
+function saveRecord() {
+  const wId=document.getElementById('r-worker').value;
+  const pId=document.getElementById('r-project').value;
+  if(!wId||!pId){ toast('⚠️ اختر العامل والمشروع','#ef4444'); return; }
+  const days=parseFloat(document.getElementById('r-days').value)||0;
+  const rate=parseFloat(document.getElementById('r-rate').value)||0;
+  const adv=parseFloat(document.getElementById('r-adv').value)||0;
+  const w=DB.get('workers').find(x=>x.id==wId);
+  const p=DB.get('projects').find(x=>x.id==pId);
+  const date=document.getElementById('r-date').value;
+  const wcount=w?.type==='مقاول'?(parseFloat(document.getElementById('r-workers-count').value)||1):1;
+  const editId=window._editRecordId||null;
+  let tot=days*rate*wcount, net=tot-adv, absenceType=null;
+  if(w?.type==='موظف (راتب شهري)'){
+    absenceType=document.getElementById('r-absence-type').value;
+    const dayRate=w.monthlySalary&&w.workDays?w.monthlySalary/w.workDays:rate;
+    if(absenceType==='absent'){tot=0;net=-(days*dayRate);}
+    else if(absenceType==='sick'){tot=0;net=0;}
+    else{tot=days*dayRate;net=tot-adv;}
+  }
+  window._editRecordId=null;
+  document.getElementById('rec-modal-title').textContent='📅 سجل يومي جديد';
+  const item={date,workerId:+wId,workerName:w?.name||'',workerType:w?.type||'',projectId:+pId,projectName:p?.name||'',days,rate,workersCount:wcount,total:tot,advance:adv,net,notes:document.getElementById('r-notes').value,month:date.slice(0,7),absenceType};
+  if(editId) item.id=editId;
+  DB.save('records',item);
+  closeModal('mo-rec'); toast(editId?'✅ تم تعديل السجل':'✅ تم حفظ السجل'); renderRecords(); renderDash();
+}
+
+function saveCash() {
+  const amount=+document.getElementById('c-amount').value||0;
+  if(!amount){ toast('⚠️ أدخل المبلغ','#ef4444'); return; }
+  const pid=document.getElementById('c-proj').value;
+  const p=pid?DB.get('projects').find(x=>x.id==pid):null;
+  const date=document.getElementById('c-date').value;
+  DB.save('cash',{date,type:document.getElementById('c-type').value,desc:document.getElementById('c-desc').value,amount,projectId:pid||null,projectName:p?.name||'عام',month:date.slice(0,7)});
+  closeModal('mo-cash'); toast('✅ تم حفظ الحركة'); renderCash(); renderDash();
+}
+
+function del(k,id) {
+  if(!confirm('هل تريد حذف هذا العنصر؟')) return;
+  DB.del(k,id); toast('🗑️ تم الحذف','#ef4444');
+  renderPage(curPage); renderDash();
+}
+
+// ═══════════════════════════════════════════
+//  RENDER FUNCTIONS
+// ═══════════════════════════════════════════
+const stLabel={active:'🟢 نشط',done:'✅ منتهي',paused:'⏸️ موقوف'};
+const stBadge={active:'bg-green',done:'bg-gold',paused:'bg-red'};
+
+function renderDash() {
+  const projects=DB.get('projects'), workers=DB.get('workers'), records=DB.get('records'), cash=DB.get('cash');
+  document.getElementById('kpi-proj').textContent=projects.length;
+  document.getElementById('kpi-work').textContent=workers.length;
+  document.getElementById('kpi-sal').textContent =fmt(records.reduce((s,r)=>s+r.net,0));
+  document.getElementById('kpi-cash').textContent=fmt(cash.filter(c=>c.type==='out').reduce((s,c)=>s+c.amount,0));
+
+  // Mini chart — last 6 months
+  const months=[...new Set(records.map(r=>r.month))].sort().slice(-6);
+  const chart=document.getElementById('mini-chart');
+  const labels=document.getElementById('mini-chart-labels');
+  if(months.length){
+    const vals=months.map(m=>records.filter(r=>r.month===m).reduce((s,r)=>s+r.net,0));
+    const mx=Math.max(...vals)||1;
+    chart.innerHTML=vals.map((v,i)=>`<div class="mini-bar ${v>0?'fill':''}" style="height:${Math.max(4,Math.round(v/mx*74))}px" title="${fmt(v)} ج"></div>`).join('');
+    labels.innerHTML=months.map(m=>`<span>${m.slice(5)}</span>`).join('');
+  } else {
+    chart.innerHTML='<div class="empty" style="padding:10px;width:100%;font-size:11px">لا توجد بيانات بعد</div>';
+    labels.innerHTML='';
+  }
+
+  const lr=[...records].sort((a,b)=>b.date.localeCompare(a.date)).slice(0,6);
+  document.getElementById('dash-recs').innerHTML=lr.length?lr.map(r=>`<div class="sr"><span class="sl">${r.workerName} — <span style="color:var(--text3)">${r.date.slice(5)}</span></span><span class="sv" style="color:var(--green)">${fmt(r.net)} ج</span></div>`).join(''):
+    '<div class="empty"><div class="empty-ic">📋</div><div class="empty-txt">لا توجد سجلات بعد</div></div>';
+
+  const pm={};
+  projects.forEach(p=>pm[p.id]={name:p.name,labor:0,cash:0});
+  records.forEach(r=>{ if(pm[r.projectId]) pm[r.projectId].labor+=r.net; });
+  cash.filter(c=>c.type==='out').forEach(c=>{ if(c.projectId&&pm[c.projectId]) pm[c.projectId].cash+=c.amount; });
+  const pd=Object.values(pm).filter(p=>p.labor||p.cash).sort((a,b)=>(b.labor+b.cash)-(a.labor+a.cash));
+  document.getElementById('dash-proj').innerHTML=pd.length?pd.map(p=>`<div class="sr"><span class="sl">🏗️ ${p.name}</span><span class="sv" style="color:var(--gold)">${fmt(p.labor+p.cash)} ج</span></div>`).join(''):
+    '<div class="empty"><div class="empty-ic">📭</div><div class="empty-txt">لا توجد بيانات</div></div>';
+}
+
+function renderProjects() {
+  const projects=DB.get('projects'), records=DB.get('records'), cash=DB.get('cash');
+  const el=document.getElementById('proj-list');
+  if(!projects.length){ el.innerHTML='<div class="empty"><div class="empty-ic">🏗️</div><div class="empty-txt">لا توجد مشاريع<br>اضغط ＋ للإضافة</div></div>'; return; }
+  el.innerHTML=projects.map(p=>{
+    const labor =records.filter(r=>r.projectId==p.id).reduce((s,r)=>s+r.net,0);
+    const cashOut=cash.filter(c=>c.type==='out'&&c.projectId==p.id).reduce((s,c)=>s+c.amount,0);
+    const months=[...new Set(records.filter(r=>r.projectId==p.id).map(r=>r.month))];
+    return `<div class="li">
+      <div class="li-head">
+        <div>
+          <div class="li-title">🏗️ ${p.name}</div>
+          ${p.client?`<div class="li-sub">👤 ${p.client}${p.location?' • 📍 '+p.location:''}</div>`:''}
+        </div>
+        <div style="display:flex;flex-direction:column;align-items:flex-end;gap:6px">
+          <span class="badge ${stBadge[p.status]}">${stLabel[p.status]}</span>
+          <button class="btn btn-sm" style="background:rgba(59,130,246,0.15);color:#3b82f6;border:1px solid rgba(59,130,246,0.3);padding:4px 8px;font-size:11px;border-radius:8px" onclick="editProject(${p.id})">✏️</button>
+          <button class="btn-del btn-sm btn" onclick="del('projects',${p.id})">🗑️</button>
+        </div>
+      </div>
+      <div class="li-meta">
+        ${p.value?`<div class="tag">💼 العقد: <b>${fmt(p.value)} ج</b></div>`:''}
+        <div class="tag">👷 عمالة: <b style="color:var(--gold)">${fmt(labor)} ج</b></div>
+        <div class="tag">🧾 صندوق: <b style="color:var(--red)">${fmt(cashOut)} ج</b></div>
+        <div class="tag">📊 إجمالي: <b style="color:var(--green)">${fmt(labor+cashOut)} ج</b></div>
+        <div class="tag">📅 ${months.length} شهر</div>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function renderWorkers() {
+  const workers=DB.get('workers'), records=DB.get('records');
+  const el=document.getElementById('work-list');
+  if(!workers.length){ el.innerHTML='<div class="empty"><div class="empty-ic">👷</div><div class="empty-txt">لا يوجد عمال<br>اضغط ＋ للإضافة</div></div>'; return; }
+  el.innerHTML=workers.map(w=>{
+    const recs=records.filter(r=>r.workerId==w.id);
+    const days=recs.reduce((s,r)=>s+r.days,0);
+    const net =recs.reduce((s,r)=>s+r.net,0);
+    const adv =recs.reduce((s,r)=>s+r.advance,0);
+    const isContractor=w.type==='مقاول';
+    const isSalaryEmp=w.type==='موظف (راتب شهري)';
+    return `<div class="li" style="--li-accent:${isContractor?'var(--purple)':isSalaryEmp?'var(--blue)':'var(--gold)'}">
+      <div class="li-head">
+        <div>
+          <div class="li-title">${isContractor?'👷‍♂️':'👷'} ${w.name}</div>
+          <div class="li-sub">${w.type}${w.phone?' • 📱 '+w.phone:''}</div>
+        </div>
+        <div style="display:flex;align-items:center;gap:6px">
+          <span class="badge ${isContractor?'bg-purple':isSalaryEmp?'bg-blue':'bg-gold'}">${isContractor?'مقاول':isSalaryEmp?'موظف':'عامل'}</span>
+          <button class="btn btn-sm" style="background:rgba(240,165,0,0.15);color:var(--gold);border:1px solid rgba(240,165,0,0.3);padding:4px 8px;font-size:11px;border-radius:8px" onclick="openWorkerDetail(${w.id})">📋</button>
+          <button class="btn btn-sm" style="background:rgba(59,130,246,0.15);color:#3b82f6;border:1px solid rgba(59,130,246,0.3);padding:4px 8px;font-size:11px;border-radius:8px" onclick="editWorker(${w.id})">✏️</button>
+          <button class="btn-del btn-sm btn" onclick="del('workers',${w.id})">🗑️</button>
+        </div>
+      </div>
+      <div class="li-meta">
+        <div class="tag">💵 <b>${fmt(w.rate)} ج/يوم</b></div>
+        <div class="tag">📅 <b>${days}</b> يوم</div>
+        <div class="tag">سلف: <b style="color:var(--red)">${fmt(adv)} ج</b></div>
+        <div class="tag">صافي: <b style="color:var(--green)">${fmt(net)} ج</b></div>
+        ${isContractor&&w.workersCount?`<div class="tag">فريق: <b style="color:var(--purple)">${w.workersCount} عامل</b></div>`:''}
+        ${isContractor&&w.contractPrice?`<div class="tag">عقد: <b>${fmt(w.contractPrice)} ج</b></div>`:''}
+        ${isSalaryEmp&&w.monthlySalary?`<div class="tag">راتب: <b style="color:var(--blue)">${fmt(w.monthlySalary)} ج/شهر</b></div>`:''}
+        ${isSalaryEmp&&w.workDays?`<div class="tag">أيام عمل: <b>${w.workDays} يوم</b></div>`:''}
+      </div>
+    </div>`;
+  }).join('');
+}
+
+let activeMonth='';
+function renderRecords() {
+  const records=DB.get('records');
+  const monthSet=[...new Set(records.map(r=>r.month))].sort().reverse();
+  if(!activeMonth||!monthSet.includes(activeMonth)) activeMonth=monthSet[0]||'';
+  document.getElementById('month-bar').innerHTML=monthSet.length?
+    monthSet.map(m=>`<div class="mchip ${m===activeMonth?'active':''}" onclick="setMonth('${m}')">${MONTH_LABEL(m)}</div>`).join(''):'';
+
+  const fil=records.filter(r=>r.month===activeMonth).sort((a,b)=>b.date.localeCompare(a.date));
+  const el=document.getElementById('rec-list');
+  if(!fil.length){
+    el.innerHTML='<div class="empty"><div class="empty-ic">📅</div><div class="empty-txt">لا توجد سجلات<br>اضغط ＋ للإضافة</div></div>';
+    document.getElementById('rec-summary').style.display='none'; return;
+  }
+  el.innerHTML=`<div class="tbl-wrap"><table class="tbl"><thead><tr>
+    <th>التاريخ</th><th>العامل</th><th>المشروع</th><th>أيام</th><th>إجمالي</th><th>سلفة</th><th>صافي</th><th></th>
+  </tr></thead><tbody>
+    ${fil.map(r=>`<tr>
+      <td>${r.date.slice(5)}</td>
+      <td style="font-size:10px">${r.workerName}</td>
+      <td style="max-width:65px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:10px">${r.projectName}</td>
+      <td>${r.days}${r.workersCount>1?'<br><small style="color:var(--purple)">×'+r.workersCount+'</small>':''}</td>
+      <td style="color:var(--gold)">${fmt(r.total)}</td>
+      <td style="color:var(--red)">${fmt(r.advance)}</td>
+      <td style="color:var(--green);font-weight:800">${fmt(r.net)}</td>
+      <td style="white-space:nowrap"><span onclick="editRecord(${r.id})" style="cursor:pointer;font-size:13px;margin-left:4px">✏️</span><span onclick="del('records',${r.id})" style="cursor:pointer;font-size:13px">🗑️</span></td>
+    </tr>`).join('')}
+    <tr class="tot-row">
+      <td colspan="4">الإجمالي</td>
+      <td>${fmt(fil.reduce((s,r)=>s+r.total,0))}</td>
+      <td>${fmt(fil.reduce((s,r)=>s+r.advance,0))}</td>
+      <td>${fmt(fil.reduce((s,r)=>s+r.net,0))}</td>
+      <td></td>
+    </tr>
+  </tbody></table></div>`;
+
+  const ms=document.getElementById('rec-summary');
+  ms.style.display='block';
+  document.getElementById('rec-summary-body').innerHTML=`
+    <div class="sr"><span class="sl">الشهر</span><span class="sv">${MONTH_LABEL(activeMonth)}</span></div>
+    <div class="sr"><span class="sl">عدد السجلات</span><span class="sv">${fil.length}</span></div>
+    <div class="sr"><span class="sl">إجمالي الأيام</span><span class="sv">${fil.reduce((s,r)=>s+r.days,0)} يوم</span></div>
+    <div class="sr"><span class="sl">إجمالي المرتبات</span><span class="sv" style="color:var(--gold)">${fmt(fil.reduce((s,r)=>s+r.total,0))} ج</span></div>
+    <div class="sr"><span class="sl">إجمالي السلف</span><span class="sv" style="color:var(--red)">${fmt(fil.reduce((s,r)=>s+r.advance,0))} ج</span></div>
+    <div class="sr"><span class="sl">الصافي المستحق</span><span class="sv" style="color:var(--green);font-size:15px">${fmt(fil.reduce((s,r)=>s+r.net,0))} ج</span></div>`;
+}
+
+function setMonth(m){ activeMonth=m; renderRecords(); }
+
+function renderCash() {
+  const cash=DB.get('cash').sort((a,b)=>b.date.localeCompare(a.date));
+  const inT =cash.filter(c=>c.type==='in').reduce((s,c)=>s+c.amount,0);
+  const outT=cash.filter(c=>c.type==='out').reduce((s,c)=>s+c.amount,0);
+  document.getElementById('cash-in-kpi').textContent =fmt(inT);
+  document.getElementById('cash-out-kpi').textContent=fmt(outT);
+  const el=document.getElementById('cash-list');
+  if(!cash.length){ el.innerHTML='<div class="empty"><div class="empty-ic">💰</div><div class="empty-txt">لا توجد حركات<br>اضغط ＋ للإضافة</div></div>'; return; }
+  el.innerHTML=cash.map(c=>`
+    <div class="li" style="--li-accent:${c.type==='in'?'var(--green)':'var(--red)'}">
+      <div class="li-head">
+        <div>
+          <div class="li-title">${c.type==='in'?'🟢':'🔴'} ${c.desc||'بدون وصف'}</div>
+          <div class="li-sub">${c.date} — ${c.projectName}</div>
+        </div>
+        <div style="display:flex;align-items:center;gap:8px">
+          <span style="font-size:15px;font-weight:900;color:${c.type==='in'?'var(--green)':'var(--red)'}">${c.type==='in'?'+':'-'}${fmt(c.amount)} ج</span>
+          <button class="btn-del btn-sm btn" onclick="del('cash',${c.id})">🗑️</button>
+        </div>
+      </div>
+    </div>`).join('');
+}
+
+function renderReports() {
+  const records=DB.get('records'), workers=DB.get('workers'), projects=DB.get('projects'), cash=DB.get('cash');
+  const pm={};
+  projects.forEach(p=>pm[p.id]={name:p.name,days:0,laborTotal:0,laborNet:0,cashOut:0,cashIn:0});
+  records.forEach(r=>{ if(pm[r.projectId]){pm[r.projectId].days+=r.days;pm[r.projectId].laborTotal+=r.total;pm[r.projectId].laborNet+=r.net;}});
+  cash.forEach(c=>{ if(c.projectId&&pm[c.projectId]){ c.type==='out'?pm[c.projectId].cashOut+=c.amount:pm[c.projectId].cashIn+=c.amount; }});
+  const pd=Object.values(pm).sort((a,b)=>(b.laborNet+b.cashOut)-(a.laborNet+a.cashOut));
+  document.getElementById('rep-proj').innerHTML=pd.length?pd.map(p=>{
+    const total=p.laborNet+p.cashOut;
+    return `<div class="proj-rep">
+      <div class="proj-rep-name">🏗️ ${p.name}</div>
+      <div class="sr"><span class="sl">👷 عمالة (إجمالي)</span><span class="sv" style="color:var(--gold)">${fmt(p.laborTotal)} ج</span></div>
+      <div class="sr"><span class="sl">👷 عمالة (صافي)</span><span class="sv" style="color:var(--gold)">${fmt(p.laborNet)} ج</span></div>
+      <div class="sr"><span class="sl">🧾 مصروفات</span><span class="sv" style="color:var(--red)">${fmt(p.cashOut)} ج</span></div>
+      ${p.cashIn?`<div class="sr"><span class="sl">💵 إيرادات</span><span class="sv" style="color:var(--green)">${fmt(p.cashIn)} ج</span></div>`:''}
+      <div class="sr"><span class="sl">📅 إجمالي الأيام</span><span class="sv">${p.days} يوم</span></div>
+      <div class="proj-rep-total">
+        <span style="font-weight:800;font-size:13px">💰 إجمالي التكلفة</span>
+        <span style="font-size:18px;font-weight:900;color:var(--gold)">${fmt(total)} ج</span>
+      </div>
+    </div>`;
+  }).join(''):'<div class="empty"><div class="empty-ic">📊</div><div class="empty-txt">لا توجد بيانات</div></div>';
+
+  const wm={};
+  workers.forEach(w=>wm[w.id]={name:w.name,type:w.type,days:0,total:0,advance:0,net:0});
+  records.forEach(r=>{ if(wm[r.workerId]){wm[r.workerId].days+=r.days;wm[r.workerId].total+=r.total;wm[r.workerId].advance+=r.advance;wm[r.workerId].net+=r.net;}});
+  const wd=Object.values(wm).sort((a,b)=>b.net-a.net);
+  document.getElementById('rep-work').innerHTML=wd.length?wd.map(w=>`
+    <div class="li" style="--li-accent:${w.type==='مقاول'?'var(--purple)':'var(--gold)'}">
+      <div class="li-head">
+        <div><div class="li-title">${w.type==='مقاول'?'👷‍♂️':'👷'} ${w.name}</div><div class="li-sub">${w.type} • ${w.days} يوم عمل</div></div>
+        <span style="font-size:16px;color:var(--green);font-weight:900">${fmt(w.net)} ج</span>
+      </div>
+      <div class="li-meta">
+        <div class="tag">إجمالي: <b style="color:var(--gold)">${fmt(w.total)} ج</b></div>
+        <div class="tag">سلف: <b style="color:var(--red)">${fmt(w.advance)} ج</b></div>
+        <div class="tag">صافي: <b style="color:var(--green)">${fmt(w.net)} ج</b></div>
+      </div>
+    </div>`).join(''):
+    '<div class="empty"><div class="empty-ic">👷</div><div class="empty-txt">لا توجد بيانات</div></div>';
+}
+
+// ═══════════════════════════════════════════
+//  PDF EXPORT
+// ═══════════════════════════════════════════
+
+// ═══════════════════════════════════════════
+//  EDIT FUNCTIONS
+// ═══════════════════════════════════════════
+
+function editProject(id) {
+  const p = DB.get('projects').find(x=>x.id==id);
+  if(!p) return;
+  window._editProjectId = id;
+  document.getElementById('proj-modal-title').textContent = '✏️ تعديل المشروع';
+  document.getElementById('p-name').value   = p.name||'';
+  document.getElementById('p-client').value = p.client||'';
+  document.getElementById('p-loc').value    = p.location||'';
+  document.getElementById('p-val').value    = p.value||'';
+  document.getElementById('p-start').value  = p.start||'';
+  document.getElementById('p-status').value = p.status||'active';
+  openModal('mo-proj');
+}
+
+function editWorker(id) {
+  const w = DB.get('workers').find(x=>x.id==id);
+  if(!w) return;
+  window._editWorkerId = id;
+  document.getElementById('work-modal-title').textContent = '✏️ تعديل العامل';
+  document.getElementById('w-name').value  = w.name||'';
+  document.getElementById('w-rate').value  = w.rate||'';
+  document.getElementById('w-phone').value = w.phone||'';
+  document.getElementById('w-type').value  = w.type||'نجار';
+  toggleContractorFields(w.type||'نجار');
+  if(w.type==='مقاول') {
+    document.getElementById('w-workers-count').value  = w.workersCount||0;
+    document.getElementById('w-contract-price').value = w.contractPrice||0;
+  }
+  if(w.type==='موظف (راتب شهري)') {
+    document.getElementById('w-monthly-salary').value = w.monthlySalary||0;
+    document.getElementById('w-work-days').value      = w.workDays||26;
+  }
+  openModal('mo-work');
+}
+
+function editRecord(id) {
+  const r = DB.get('records').find(x=>x.id==id);
+  if(!r) return;
+  window._editRecordId = id;
+  const workers  = DB.get('workers');
+  const projects = DB.get('projects');
+  document.getElementById('rec-modal-title').textContent = '✏️ تعديل السجل';
+  document.getElementById('r-date').value  = r.date||'';
+  document.getElementById('r-days').value  = r.days||1;
+  document.getElementById('r-rate').value  = r.rate||'';
+  document.getElementById('r-adv').value   = r.advance||0;
+  document.getElementById('r-notes').value = r.notes||'';
+  populateSel('r-worker',  workers,  'اختر العامل');
+  populateSel('r-project', projects, 'اختر المشروع');
+  document.getElementById('r-worker').value  = r.workerId;
+  document.getElementById('r-project').value = r.projectId;
+  workerSelected();
+  if(r.absenceType) document.getElementById('r-absence-type').value = r.absenceType;
+  updateCalc();
+  openModal('mo-rec');
+}
+
+// Clear edit state on modal close
+document.addEventListener('click', function(e) {
+  if(e.target.classList.contains('modal-close')||e.target.classList.contains('overlay')) {
+    setTimeout(()=>{
+      window._editProjectId=null; window._editWorkerId=null; window._editRecordId=null;
+      const pt=document.getElementById('proj-modal-title');
+      const wt=document.getElementById('work-modal-title');
+      const rt=document.getElementById('rec-modal-title');
+      if(pt) pt.textContent='🏗️ مشروع جديد';
+      if(wt) wt.textContent='👷 عامل / مقاول جديد';
+      if(rt) rt.textContent='📅 سجل يومي جديد';
+    },300);
+  }
+});
+
+
+
+// ═══════════════════════════════════════════
+//  WORKER DETAIL & EXCEL
+// ═══════════════════════════════════════════
+let _currentWorkerDetailId = null;
+
+function openWorkerDetail(workerId) {
+  _currentWorkerDetailId = workerId;
+  const workers = DB.get('workers');
+  const records = DB.get('records');
+  const w = workers.find(x => x.id == workerId);
+  if (!w) return;
+  const wRecs = records.filter(r => r.workerId == workerId);
+
+  // Title
+  document.getElementById('wd-title').textContent = '👷 ' + w.name;
+
+  // Summary
+  const totalDays  = wRecs.reduce((s,r)=>s+r.days,0);
+  const totalGross = wRecs.reduce((s,r)=>s+r.total,0);
+  const totalAdv   = wRecs.reduce((s,r)=>s+r.advance,0);
+  const totalNet   = wRecs.reduce((s,r)=>s+r.net,0);
+  document.getElementById('wd-summary').innerHTML = `
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:4px">
+      <div class="tag" style="text-align:center"><div style="font-size:10px;opacity:.7">التخصص</div><b>${w.type||'—'}</b></div>
+      <div class="tag" style="text-align:center"><div style="font-size:10px;opacity:.7">الأجر اليومي</div><b style="color:var(--gold)">${fmt(w.rate)} ج</b></div>
+      <div class="tag" style="text-align:center"><div style="font-size:10px;opacity:.7">إجمالي الأيام</div><b style="color:var(--gold)">${totalDays} يوم</b></div>
+      <div class="tag" style="text-align:center"><div style="font-size:10px;opacity:.7">إجمالي الصافي</div><b style="color:var(--green)">${fmt(totalNet)} ج</b></div>
+      <div class="tag" style="text-align:center"><div style="font-size:10px;opacity:.7">إجمالي السلف</div><b style="color:var(--red)">${fmt(totalAdv)} ج</b></div>
+      <div class="tag" style="text-align:center"><div style="font-size:10px;opacity:.7">إجمالي المرتبات</div><b>${fmt(totalGross)} ج</b></div>
+    </div>`;
+
+  // Projects breakdown
+  const projMap = {};
+  wRecs.forEach(r => {
+    if (!projMap[r.projectId]) projMap[r.projectId] = {name: r.projectName, days:0, gross:0, adv:0, net:0};
+    projMap[r.projectId].days  += r.days;
+    projMap[r.projectId].gross += r.total;
+    projMap[r.projectId].adv   += r.advance;
+    projMap[r.projectId].net   += r.net;
+  });
+  const projList = Object.values(projMap).sort((a,b)=>b.days-a.days);
+  if (projList.length) {
+    document.getElementById('wd-projects').innerHTML = projList.map(p=>`
+      <div style="background:var(--card);border-radius:10px;padding:10px 12px;margin-bottom:8px;border:1px solid var(--border)">
+        <div style="font-weight:700;margin-bottom:6px;font-size:13px">🏗️ ${p.name}</div>
+        <div style="display:flex;flex-wrap:wrap;gap:6px">
+          <div class="tag">📅 <b>${p.days} يوم</b></div>
+          <div class="tag">إجمالي: <b style="color:var(--gold)">${fmt(p.gross)} ج</b></div>
+          <div class="tag">سلف: <b style="color:var(--red)">${fmt(p.adv)} ج</b></div>
+          <div class="tag">صافي: <b style="color:var(--green)">${fmt(p.net)} ج</b></div>
+        </div>
+      </div>`).join('');
+  } else {
+    document.getElementById('wd-projects').innerHTML = '<div style="text-align:center;opacity:.5;padding:10px">لا توجد سجلات بعد</div>';
+  }
+
+  // Records table
+  const sortedRecs = [...wRecs].sort((a,b)=>b.date.localeCompare(a.date));
+  if (sortedRecs.length) {
+    document.getElementById('wd-records').innerHTML = `
+      <div class="tbl-wrap"><table class="tbl"><thead><tr>
+        <th>التاريخ</th><th>المشروع</th><th>أيام</th><th>إجمالي</th><th>سلفة</th><th>صافي</th>
+      </tr></thead><tbody>
+        ${sortedRecs.map(r=>`<tr>
+          <td style="font-size:10px">${r.date}</td>
+          <td style="font-size:10px;max-width:70px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${r.projectName}</td>
+          <td>${r.days}</td>
+          <td style="color:var(--gold)">${fmt(r.total)}</td>
+          <td style="color:var(--red)">${fmt(r.advance)}</td>
+          <td style="color:var(--green);font-weight:800">${fmt(r.net)}</td>
+        </tr>`).join('')}
+        <tr class="tot-row">
+          <td colspan="2">الإجمالي</td>
+          <td>${totalDays}</td>
+          <td>${fmt(totalGross)}</td>
+          <td>${fmt(totalAdv)}</td>
+          <td>${fmt(totalNet)}</td>
+        </tr>
+      </tbody></table></div>`;
+  } else {
+    document.getElementById('wd-records').innerHTML = '<div style="text-align:center;opacity:.5;padding:10px">لا توجد سجلات</div>';
+  }
+
+  openModal('mo-worker-detail');
+}
+
+function exportWorkerExcel() {
+  const workerId = _currentWorkerDetailId;
+  const workers = DB.get('workers');
+  const records = DB.get('records');
+  const w = workers.find(x => x.id == workerId);
+  if (!w) { toast('⚠️ لم يتم العثور على العامل','#ef4444'); return; }
+
+  const wRecs = [...records.filter(r => r.workerId == workerId)].sort((a,b)=>a.date.localeCompare(b.date));
+  const wb = XLSX.utils.book_new();
+  const now = new Date();
+
+  // ─── Sheet 1: ملخص العامل ───
+  const totalDays  = wRecs.reduce((s,r)=>s+r.days,0);
+  const totalGross = wRecs.reduce((s,r)=>s+r.total,0);
+  const totalAdv   = wRecs.reduce((s,r)=>s+r.advance,0);
+  const totalNet   = wRecs.reduce((s,r)=>s+r.net,0);
+
+  const sumRows = [
+    ['ELKAMAL MANAGER — تقرير العامل','',''],
+    ['اسم العامل', w.name,''],
+    ['التخصص', w.type||'—',''],
+    ['الأجر اليومي (ج)', w.rate,''],
+    ['رقم الهاتف', w.phone||'—',''],
+    ['تاريخ التقرير', now.toLocaleDateString('ar-EG'),''],
+    ['','',''],
+    ['البند','القيمة (ج)',''],
+    ['إجمالي الأيام', totalDays,''],
+    ['إجمالي المرتبات', totalGross,''],
+    ['إجمالي السلف', totalAdv,''],
+    ['صافي المرتبات', totalNet,''],
+  ];
+  const wsSum = XLSX.utils.aoa_to_sheet(sumRows);
+  wsSum['!cols'] = [{wch:22},{wch:20},{wch:10}];
+  wsSum['!merges'] = [{s:{r:0,c:0},e:{r:0,c:2}}];
+  applyTitleStyle(wsSum,'A1');
+  applyHeaderStyle(wsSum,{s:{r:7,c:0},e:{r:7,c:1}});
+  for(let r=8;r<sumRows.length;r++) styleDataRow(wsSum,r,3,r%2===0);
+  XLSX.utils.book_append_sheet(wb, wsSum, '📋 ملخص');
+
+  // ─── Sheet 2: أيام حسب المشروع ───
+  const projMap = {};
+  wRecs.forEach(r=>{
+    if(!projMap[r.projectId]) projMap[r.projectId]={name:r.projectName,days:0,gross:0,adv:0,net:0};
+    projMap[r.projectId].days  += r.days;
+    projMap[r.projectId].gross += r.total;
+    projMap[r.projectId].adv   += r.advance;
+    projMap[r.projectId].net   += r.net;
+  });
+  const projRows = [
+    [`أيام ${w.name} حسب المشروع`,'','','',''],
+    ['المشروع','عدد الأيام','إجمالي المرتب (ج)','السلف (ج)','الصافي (ج)'],
+  ];
+  Object.values(projMap).sort((a,b)=>b.days-a.days).forEach(p=>{
+    projRows.push([p.name, p.days, p.gross, p.adv, p.net]);
+  });
+  projRows.push(['الإجمالي', totalDays, totalGross, totalAdv, totalNet]);
+  const wsPr = XLSX.utils.aoa_to_sheet(projRows);
+  wsPr['!cols'] = [{wch:28},{wch:13},{wch:18},{wch:13},{wch:14}];
+  wsPr['!merges'] = [{s:{r:0,c:0},e:{r:0,c:4}}];
+  applyTitleStyle(wsPr,'A1');
+  applyHeaderStyle(wsPr,{s:{r:1,c:0},e:{r:1,c:4}});
+  for(let r=2;r<projRows.length-1;r++) styleDataRow(wsPr,r,5,r%2===0);
+  styleTotalRow(wsPr,projRows.length-1,5);
+  XLSX.utils.book_append_sheet(wb, wsPr, '🏗️ المشاريع');
+
+  // ─── Sheet 3: السجلات التفصيلية ───
+  const recRows = [
+    [`سجلات ${w.name} التفصيلية`,'','','','',''],
+    ['التاريخ','المشروع','عدد الأيام','الأجر اليومي','السلفة','الصافي'],
+  ];
+  wRecs.forEach(r=>{
+    recRows.push([r.date, r.projectName, r.days, r.rate, r.advance, r.net]);
+  });
+  recRows.push(['الإجمالي','',totalDays,'',totalAdv,totalNet]);
+  const wsRec = XLSX.utils.aoa_to_sheet(recRows);
+  wsRec['!cols'] = [{wch:14},{wch:26},{wch:13},{wch:14},{wch:12},{wch:14}];
+  wsRec['!merges'] = [{s:{r:0,c:0},e:{r:0,c:5}}];
+  applyTitleStyle(wsRec,'A1');
+  applyHeaderStyle(wsRec,{s:{r:1,c:0},e:{r:1,c:5}});
+  for(let r=2;r<recRows.length-1;r++) styleDataRow(wsRec,r,6,r%2===0);
+  styleTotalRow(wsRec,recRows.length-1,6);
+  XLSX.utils.book_append_sheet(wb, wsRec, '📅 السجلات');
+
+  const stamp = now.toISOString().slice(0,10);
+  const safeName = w.name.replace(/[^a-zA-Z؀-ۿ0-9]/g,'_');
+  XLSX.writeFile(wb, `Elkamal_${safeName}_${stamp}.xlsx`);
+  toast('📥 تم تحميل تقرير ' + w.name + ' بنجاح!');
+}
+
+function reverseArabic(str) {
+  if(!str) return str;
+  // simple bidi: split words, reverse, rejoin for RTL in pdf
+  return str.split('').some(ch=>ch>='\u0600'&&ch<='\u06FF') ? str.split(' ').reverse().join(' ') : str;
+}
+
+function exportPDF() {
+  const workers=DB.get('workers'), projects=DB.get('projects'), records=DB.get('records'), cash=DB.get('cash');
+  const now=new Date();
+  const totalNet=records.reduce((s,r)=>s+r.net,0);
+  const totalCash=cash.filter(c=>c.type==='out').reduce((s,c)=>s+c.amount,0);
+  const wm={};
+  workers.forEach(w=>{ wm[w.id]={name:w.name,type:w.type||'—',days:0,total:0,advance:0,net:0}; });
+  records.forEach(r=>{ if(wm[r.workerId]){wm[r.workerId].days+=r.days;wm[r.workerId].total+=r.total;wm[r.workerId].advance+=r.advance;wm[r.workerId].net+=r.net;} });
+  const pLabor={}, pCashMap={};
+  records.forEach(r=>{ pLabor[r.projectId]=(pLabor[r.projectId]||0)+r.net; });
+  cash.filter(c=>c.type==='out').forEach(c=>{ if(c.projectId) pCashMap[c.projectId]=(pCashMap[c.projectId]||0)+c.amount; });
+
+  const html='<!DOCTYPE html><html dir="rtl" lang="ar"><head><meta charset="UTF-8"><link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;700;900&display=swap" rel="stylesheet"><style>body{font-family:Cairo,Arial,sans-serif;direction:rtl;margin:20px;color:#111;font-size:12px}h1{background:#060e1c;color:#f0a500;padding:14px 20px;border-radius:8px;font-size:18px;margin-bottom:4px}h2{color:#f0a500;font-size:14px;margin:18px 0 6px;border-bottom:2px solid #f0a500;padding-bottom:4px}.sub{color:#666;font-size:10px;margin-bottom:16px}table{width:100%;border-collapse:collapse;margin-bottom:14px;font-size:11px}th{background:#060e1c;color:#f0a500;padding:7px 10px;text-align:right}td{padding:6px 10px;border-bottom:1px solid #e5e7eb;text-align:right}tr:nth-child(even) td{background:#f9fafb}.tot td{background:#fffbeb;font-weight:700}.kpi{display:flex;gap:12px;flex-wrap:wrap;margin-bottom:16px}.kpi-box{background:#f8f9fa;border:1px solid #e5e7eb;border-radius:8px;padding:10px 16px;flex:1;min-width:120px}.kpi-v{font-size:18px;font-weight:900;color:#f0a500}.kpi-l{font-size:10px;color:#666;margin-top:2px}@media print{button{display:none}}</style></head><body>'
+    +'<h1>⚡ Elkamal Manager Pro — تقرير شامل</h1>'
+    +'<div class="sub">تاريخ التقرير: '+now.toLocaleDateString('ar-EG')+'</div>'
+    +'<div class="kpi">'
+    +'<div class="kpi-box"><div class="kpi-v">'+projects.length+'</div><div class="kpi-l">المشاريع</div></div>'
+    +'<div class="kpi-box"><div class="kpi-v">'+workers.length+'</div><div class="kpi-l">العمال</div></div>'
+    +'<div class="kpi-box"><div class="kpi-v">'+fmt(totalNet)+' ج</div><div class="kpi-l">إجمالي المرتبات</div></div>'
+    +'<div class="kpi-box"><div class="kpi-v">'+fmt(totalCash)+' ج</div><div class="kpi-l">مصروفات الصندوق</div></div>'
+    +'<div class="kpi-box"><div class="kpi-v">'+fmt(totalNet+totalCash)+' ج</div><div class="kpi-l">إجمالي التكاليف</div></div>'
+    +'</div>'
+    +'<h2>🏗️ المشاريع</h2>'
+    +'<table><thead><tr><th>المشروع</th><th>العميل</th><th>الحالة</th><th>تكلفة العمالة</th><th>مصروفات</th><th>الإجمالي</th></tr></thead><tbody>'
+    +projects.map(function(p){var lb=pLabor[p.id]||0,cs=pCashMap[p.id]||0;return'<tr><td>'+p.name+'</td><td>'+(p.client||'—')+'</td><td>'+(p.status==='active'?'نشط':p.status==='done'?'منتهي':'موقوف')+'</td><td>'+fmt(lb)+' ج</td><td>'+fmt(cs)+' ج</td><td><b>'+fmt(lb+cs)+' ج</b></td></tr>';}).join('')
+    +'</tbody></table>'
+    +'<h2>👷 العمال</h2>'
+    +'<table><thead><tr><th>الاسم</th><th>التخصص</th><th>الأيام</th><th>الإجمالي</th><th>السلف</th><th>الصافي</th></tr></thead><tbody>'
+    +Object.values(wm).sort(function(a,b){return b.net-a.net;}).map(function(w){return'<tr><td>'+w.name+'</td><td>'+w.type+'</td><td>'+w.days+'</td><td>'+fmt(w.total)+' ج</td><td>'+fmt(w.advance)+' ج</td><td><b>'+fmt(w.net)+' ج</b></td></tr>';}).join('')
+    +'</tbody></table>'
+    +'<h2>💰 الصندوق</h2>'
+    +'<table><thead><tr><th>التاريخ</th><th>الوصف</th><th>المشروع</th><th>النوع</th><th>المبلغ</th></tr></thead><tbody>'
+    +[].concat(cash).sort(function(a,b){return b.date.localeCompare(a.date);}).map(function(c){return'<tr><td>'+c.date+'</td><td>'+(c.desc||'—')+'</td><td>'+(c.projectName||'عام')+'</td><td>'+(c.type==='out'?'صرف':'إيراد')+'</td><td style="color:'+(c.type==='out'?'#ef4444':'#22c55e')+'">'+(c.type==='out'?'- ':'+ ')+fmt(c.amount)+' ج</td></tr>';}).join('')
+    +'<tr class="tot"><td colspan="4">صافي الصندوق</td><td>'+fmt(cash.filter(function(c){return c.type==='in';}).reduce(function(s,c){return s+c.amount;},0)-totalCash)+' ج</td></tr>'
+    +'</tbody></table>'
+    +'<script>window.onload=function(){setTimeout(function(){window.print();},400);};<\/script>'
+    +'</body></html>';
+
+  var win=window.open('','_blank','width=900,height=700');
+  if(!win){ toast('⚠️ السماح بالنوافذ المنبثقة في المتصفح','#f0a500'); return; }
+  win.document.write(html);
+  win.document.close();
+  toast('📄 جاري فتح PDF...');
+}
+
+function exportMonthPDF() {
+  try {
+    const {jsPDF} = window.jspdf;
+    const doc = new jsPDF({ orientation:'portrait', unit:'mm', format:'a4' });
+    const records=DB.get('records');
+    const fil=records.filter(r=>r.month===activeMonth).sort((a,b)=>a.date.localeCompare(b.date));
+    if(!fil.length){ toast('⚠️ لا توجد سجلات لهذا الشهر','#ef4444'); return; }
+
+    doc.setFillColor(6,14,28); doc.rect(0,0,210,38,'F');
+    doc.setTextColor(240,165,0); doc.setFontSize(16); doc.setFont('helvetica','bold');
+    doc.text('MONTHLY REPORT — '+MONTH_FULL(activeMonth), 105, 16, {align:'center'});
+    doc.setFontSize(10); doc.setTextColor(122,147,176);
+    doc.text('Elkamal Manager Pro', 105, 24, {align:'center'});
+    doc.text('Generated: '+new Date().toLocaleDateString(), 105, 31, {align:'center'});
+
+    const body=fil.map(r=>[r.date.slice(5),r.workerName,r.workerType||'—',r.projectName,r.days,r.rate?.toLocaleString(),r.total?.toLocaleString()+' EGP',r.advance?.toLocaleString()+' EGP',r.net?.toLocaleString()+' EGP']);
+    body.push(['','','','TOTAL',fil.reduce((s,r)=>s+r.days,0),'',fil.reduce((s,r)=>s+r.total,0).toLocaleString()+' EGP',fil.reduce((s,r)=>s+r.advance,0).toLocaleString()+' EGP',fil.reduce((s,r)=>s+r.net,0).toLocaleString()+' EGP']);
+
+    doc.autoTable({
+      startY:44, margin:{left:10,right:10},
+      head:[['Date','Worker','Type','Project','Days','Rate','Total','Advance','Net']],
+      body,
+      styles:{fontSize:8,cellPadding:2.5,textColor:[226,232,245],fillColor:[13,26,46]},
+      headStyles:{fillColor:[0,20,40],textColor:[240,165,0],fontStyle:'bold'},
+      alternateRowStyles:{fillColor:[17,31,53]},
+      rowStyles:{[body.length-1]:{fillColor:[10,22,40],textColor:[240,165,0],fontStyle:'bold'}},
+      theme:'grid'
+    });
+    doc.save(`Elkamal_${activeMonth}.pdf`);
+    toast('📄 PDF الشهر جاهز!');
+  } catch(e){ toast('❌ خطأ: '+e.message,'#ef4444'); }
+}
+
+// ═══════════════════════════════════════════
+//  EXCEL EXPORT
+// ═══════════════════════════════════════════
+function applyHeaderStyle(ws, range, boldColor) {
+  for(let C=range.s.c;C<=range.e.c;C++){
+    const addr=XLSX.utils.encode_cell({r:range.s.r,c:C});
+    if(!ws[addr]) ws[addr]={t:'s',v:''};
+    ws[addr].s={font:{bold:true,color:{rgb:boldColor||'FFFFFFFF'},sz:11},fill:{patternType:'solid',fgColor:{rgb:'001428'}},alignment:{horizontal:'center',vertical:'center',wrapText:true},border:{top:{style:'thin',color:{rgb:'F0A500'}},bottom:{style:'thin',color:{rgb:'F0A500'}},left:{style:'thin',color:{rgb:'2A3F60'}},right:{style:'thin',color:{rgb:'2A3F60'}}}};
+  }
+}
+function applyTitleStyle(ws,cellAddr){
+  if(!ws[cellAddr]) return;
+  ws[cellAddr].s={font:{bold:true,sz:14,color:{rgb:'F0A500'}},fill:{patternType:'solid',fgColor:{rgb:'000A1E'}},alignment:{horizontal:'center',vertical:'center'}};
+}
+function styleDataRow(ws,row,cols,isAlt){
+  for(let c=0;c<cols;c++){
+    const addr=XLSX.utils.encode_cell({r:row,c});
+    if(!ws[addr]) ws[addr]={t:'s',v:''};
+    ws[addr].s={fill:{patternType:'solid',fgColor:{rgb:isAlt?'0D1A2E':'111F35'}},alignment:{horizontal:'center',vertical:'center'},border:{left:{style:'thin',color:{rgb:'1E3250'}},right:{style:'thin',color:{rgb:'1E3250'}},bottom:{style:'thin',color:{rgb:'1E3250'}}}};
+  }
+}
+function styleTotalRow(ws,row,cols){
+  for(let c=0;c<cols;c++){
+    const addr=XLSX.utils.encode_cell({r:row,c});
+    if(!ws[addr]) ws[addr]={t:'s',v:''};
+    ws[addr].s={font:{bold:true,color:{rgb:'F0A500'},sz:11},fill:{patternType:'solid',fgColor:{rgb:'0A1628'}},alignment:{horizontal:'center',vertical:'center'},border:{top:{style:'medium',color:{rgb:'F0A500'}},bottom:{style:'medium',color:{rgb:'F0A500'}},left:{style:'thin',color:{rgb:'F0A500'}},right:{style:'thin',color:{rgb:'F0A500'}}}};
+  }
+}
+
+function exportToExcel() {
+  const workers=DB.get('workers'), projects=DB.get('projects'), records=DB.get('records'), cash=DB.get('cash');
+  const wb=XLSX.utils.book_new();
+  const now=new Date();
+  const totalSal =records.reduce((s,r)=>s+r.net,0);
+  const totalAdv =records.reduce((s,r)=>s+r.advance,0);
+  const totalCash=cash.filter(c=>c.type==='out').reduce((s,c)=>s+c.amount,0);
+  const totalIn  =cash.filter(c=>c.type==='in').reduce((s,c)=>s+c.amount,0);
+
+  // Summary
+  const sumRows=[['ELKAMAL MANAGER — ملخص عام','','',''],['تاريخ التصدير',now.toLocaleDateString('ar-EG'),'',''],['','','',''],['البند','القيمة (ج)','',''],['إجمالي العمال',workers.length,'',''],['إجمالي المشاريع',projects.length,'',''],['إجمالي السجلات',records.length,'',''],['إجمالي المرتبات (صافي)',totalSal,'',''],['إجمالي السلف',totalAdv,'',''],['إجمالي مصروفات الصندوق',totalCash,'',''],['إجمالي إيرادات الصندوق',totalIn,'',''],['صافي الصندوق',totalIn-totalCash,'',''],['إجمالي التكاليف',totalSal+totalCash,'','']];
+  const wsSum=XLSX.utils.aoa_to_sheet(sumRows);
+  wsSum['!cols']=[{wch:28},{wch:20},{wch:10},{wch:10}];
+  wsSum['!merges']=[{s:{r:0,c:0},e:{r:0,c:3}}];
+  applyTitleStyle(wsSum,'A1'); applyHeaderStyle(wsSum,{s:{r:3,c:0},e:{r:3,c:1}});
+  XLSX.utils.book_append_sheet(wb,wsSum,'📋 Summary');
+
+  // Workers
+  const wRows=[['WORKERS — قائمة العمال','','','','','',''],['كود','الاسم','التخصص','الأجر اليومي','رقم الهاتف','إجمالي الأيام','إجمالي الصافي']];
+  const wMap={};
+  records.forEach(r=>{ if(!wMap[r.workerId]) wMap[r.workerId]={days:0,net:0}; wMap[r.workerId].days+=r.days; wMap[r.workerId].net+=r.net; });
+  workers.forEach((w,i)=>wRows.push([`W${String(i+1).padStart(3,'0')}`,w.name,w.type||'—',w.rate,w.phone||'—',wMap[w.id]?.days||0,wMap[w.id]?.net||0]));
+  wRows.push(['','الإجمالي','','','',workers.reduce((s,w)=>s+(wMap[w.id]?.days||0),0),workers.reduce((s,w)=>s+(wMap[w.id]?.net||0),0)]);
+  const wsW=XLSX.utils.aoa_to_sheet(wRows);
+  wsW['!cols']=[{wch:10},{wch:22},{wch:12},{wch:14},{wch:15},{wch:14},{wch:16}];
+  wsW['!merges']=[{s:{r:0,c:0},e:{r:0,c:6}}];
+  applyTitleStyle(wsW,'A1'); applyHeaderStyle(wsW,{s:{r:1,c:0},e:{r:1,c:6}});
+  for(let r=2;r<wRows.length-1;r++) styleDataRow(wsW,r,7,r%2===0);
+  styleTotalRow(wsW,wRows.length-1,7);
+  XLSX.utils.book_append_sheet(wb,wsW,'👷 Workers');
+
+  // Projects
+  const pRows=[['PROJECTS — قائمة المشاريع','','','','','','','',''],['كود','اسم المشروع','العميل','الموقع','قيمة العقد','تاريخ البداية','الحالة','تكلفة العمالة','تكلفة الصندوق','إجمالي التكلفة']];
+  const pLaborMap={},pCashMap={};
+  records.forEach(r=>{ if(!pLaborMap[r.projectId]) pLaborMap[r.projectId]=0; pLaborMap[r.projectId]+=r.net; });
+  cash.filter(c=>c.type==='out').forEach(c=>{ if(c.projectId){ if(!pCashMap[c.projectId]) pCashMap[c.projectId]=0; pCashMap[c.projectId]+=c.amount; }});
+  projects.forEach((p,i)=>{
+    const lab=pLaborMap[p.id]||0,csh=pCashMap[p.id]||0;
+    pRows.push([`P${String(i+1).padStart(3,'0')}`,p.name,p.client||'—',p.location||'—',p.value||0,p.start||'—',p.status==='active'?'نشط':p.status==='done'?'منتهي':'موقوف',lab,csh,lab+csh]);
+  });
+  const wsP=XLSX.utils.aoa_to_sheet(pRows);
+  wsP['!cols']=[{wch:10},{wch:24},{wch:18},{wch:14},{wch:14},{wch:13},{wch:10},{wch:16},{wch:16},{wch:16}];
+  wsP['!merges']=[{s:{r:0,c:0},e:{r:0,c:9}}];
+  applyTitleStyle(wsP,'A1'); applyHeaderStyle(wsP,{s:{r:1,c:0},e:{r:1,c:9}});
+  for(let r=2;r<pRows.length;r++) styleDataRow(wsP,r,10,r%2===0);
+  XLSX.utils.book_append_sheet(wb,wsP,'🏗️ Projects');
+
+  // Petty Cash
+  const cRows=[['PETTY CASH — سجل الصندوق','','','','',''],['التاريخ','الشهر','المشروع','الوصف','النوع','المبلغ (ج)']];
+  [...cash].sort((a,b)=>a.date.localeCompare(b.date)).forEach(c=>{
+    cRows.push([c.date,MONTH_FULL(c.month)||'—',c.projectName||'عام',c.desc||'—',c.type==='out'?'صرف':'إيراد',c.type==='out'?-c.amount:c.amount]);
+  });
+  cRows.push(['','','','الإجمالي (صافي)','',totalIn-totalCash]);
+  const wsC=XLSX.utils.aoa_to_sheet(cRows);
+  wsC['!cols']=[{wch:13},{wch:16},{wch:20},{wch:30},{wch:10},{wch:14}];
+  wsC['!merges']=[{s:{r:0,c:0},e:{r:0,c:5}}];
+  applyTitleStyle(wsC,'A1'); applyHeaderStyle(wsC,{s:{r:1,c:0},e:{r:1,c:5}});
+  for(let r=2;r<cRows.length-1;r++) styleDataRow(wsC,r,6,r%2===0);
+  styleTotalRow(wsC,cRows.length-1,6);
+  XLSX.utils.book_append_sheet(wb,wsC,'💰 Petty Cash');
+
+  // Monthly Sheets
+  const MONTH_LIST=['2026-01','2026-02','2026-03','2026-04','2026-05','2026-06','2026-07','2026-08','2026-09','2026-10','2026-11','2026-12'];
+  const MO_TAB=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+  MONTH_LIST.forEach((mk,mi)=>{
+    const monthRecs=records.filter(r=>r.month===mk).sort((a,b)=>a.date.localeCompare(b.date));
+    if(!monthRecs.length) return;
+    const rows=[[`Daily Wages — ${MONTH_FULL(mk)}`,'','','','','','','','',''],['Date','Day','Worker','Type','Project','Days','Daily Rate','Advance','Total','Net']];
+    const[y,m]=mk.split('-');
+    const daysInMonth=new Date(+y,+m,0).getDate();
+    const recByDate={};
+    monthRecs.forEach(r=>{ if(!recByDate[r.date]) recByDate[r.date]=[]; recByDate[r.date].push(r); });
+    const DAY_NAMES=['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
+    for(let d=1;d<=daysInMonth;d++){
+      const dateStr=`${y}-${String(+m).padStart(2,'0')}-${String(d).padStart(2,'0')}`;
+      const dayRecs=recByDate[dateStr]||[];
+      const dayName=DAY_NAMES[new Date(dateStr).getDay()];
+      if(dayRecs.length){
+        dayRecs.forEach((rec,idx)=>{
+          const wkr=workers.find(w=>w.id==rec.workerId);
+          rows.push([idx===0?dateStr:'',idx===0?dayName:'',rec.workerName,wkr?.type||'—',rec.projectName,rec.days,rec.rate,rec.advance,rec.days*rec.rate,(rec.days*rec.rate)-rec.advance]);
+        });
+      } else {
+        rows.push([dateStr,dayName,'','','','','','','','']);
+      }
+    }
+    const mTotDays=monthRecs.reduce((s,r)=>s+r.days,0);
+    const mTotAdv =monthRecs.reduce((s,r)=>s+r.advance,0);
+    const mTotGross=monthRecs.reduce((s,r)=>s+r.total,0);
+    const mTotNet =monthRecs.reduce((s,r)=>s+r.net,0);
+    rows.push(['','','','','إجمالي الشهر',mTotDays,'',mTotAdv,mTotGross,mTotNet]);
+    const ws=XLSX.utils.aoa_to_sheet(rows);
+    ws['!cols']=[{wch:13},{wch:11},{wch:18},{wch:12},{wch:20},{wch:7},{wch:12},{wch:10},{wch:10},{wch:12}];
+    ws['!merges']=[{s:{r:0,c:0},e:{r:0,c:9}}];
+    applyTitleStyle(ws,'A1'); applyHeaderStyle(ws,{s:{r:1,c:0},e:{r:1,c:9}});
+    for(let r=2;r<rows.length-1;r++) styleDataRow(ws,r,10,r%2===0);
+    styleTotalRow(ws,rows.length-1,10);
+    XLSX.utils.book_append_sheet(wb,ws,MO_TAB[mi]+' 2026');
+  });
+
+  // Workers Mirror
+  const wmRows=[['WORKERS MIRROR — ملخص العمال الشهري','','','','',''],['الشهر','اسم العامل','أيام العمل','إجمالي المرتب','إجمالي السلف','صافي المرتب']];
+  const wByMonth={};
+  records.forEach(r=>{ const key=r.month+'|'+r.workerId; if(!wByMonth[key]) wByMonth[key]={month:r.month,worker:r.workerName,days:0,adv:0,total:0,net:0}; wByMonth[key].days+=r.days;wByMonth[key].adv+=r.advance;wByMonth[key].total+=r.total;wByMonth[key].net+=r.net; });
+  Object.values(wByMonth).sort((a,b)=>a.month.localeCompare(b.month)||a.worker.localeCompare(b.worker)).forEach(v=>wmRows.push([MONTH_FULL(v.month),v.worker,v.days,v.total,v.adv,v.net]));
+  wmRows.push(['الإجمالي','',Object.values(wByMonth).reduce((s,v)=>s+v.days,0),'',Object.values(wByMonth).reduce((s,v)=>s+v.adv,0),Object.values(wByMonth).reduce((s,v)=>s+v.net,0)]);
+  const wsWM=XLSX.utils.aoa_to_sheet(wmRows);
+  wsWM['!cols']=[{wch:16},{wch:20},{wch:12},{wch:16},{wch:16},{wch:16}];
+  wsWM['!merges']=[{s:{r:0,c:0},e:{r:0,c:5}}];
+  applyTitleStyle(wsWM,'A1');applyHeaderStyle(wsWM,{s:{r:1,c:0},e:{r:1,c:5}});
+  for(let r=2;r<wmRows.length-1;r++) styleDataRow(wsWM,r,6,r%2===0);
+  styleTotalRow(wsWM,wmRows.length-1,6);
+  XLSX.utils.book_append_sheet(wb,wsWM,'📊 Workers Mirror');
+
+  // Projects Mirror
+  const pmRows=[['PROJECTS MIRROR — ملخص المشاريع الشهري','','','','','',''],['الشهر','المشروع','أيام العمل','تكلفة العمالة','السلف','تكلفة الصندوق','إجمالي التكلفة']];
+  const pByMonth={};
+  records.forEach(r=>{ const key=r.month+'|'+r.projectId; if(!pByMonth[key]) pByMonth[key]={month:r.month,proj:r.projectName,days:0,sal:0,adv:0,cash:0}; pByMonth[key].days+=r.days;pByMonth[key].sal+=r.total;pByMonth[key].adv+=r.advance; });
+  cash.filter(c=>c.type==='out').forEach(c=>{ const key=c.month+'|'+c.projectId; if(pByMonth[key]) pByMonth[key].cash+=c.amount; });
+  Object.values(pByMonth).sort((a,b)=>a.month.localeCompare(b.month)).forEach(v=>pmRows.push([MONTH_FULL(v.month),v.proj,v.days,v.sal,v.adv,v.cash,v.sal+v.cash]));
+  pmRows.push(['الإجمالي','',Object.values(pByMonth).reduce((s,v)=>s+v.days,0),Object.values(pByMonth).reduce((s,v)=>s+v.sal,0),Object.values(pByMonth).reduce((s,v)=>s+v.adv,0),Object.values(pByMonth).reduce((s,v)=>s+v.cash,0),Object.values(pByMonth).reduce((s,v)=>s+v.sal+v.cash,0)]);
+  const wsPM=XLSX.utils.aoa_to_sheet(pmRows);
+  wsPM['!cols']=[{wch:16},{wch:22},{wch:11},{wch:16},{wch:12},{wch:14},{wch:16}];
+  wsPM['!merges']=[{s:{r:0,c:0},e:{r:0,c:6}}];
+  applyTitleStyle(wsPM,'A1');applyHeaderStyle(wsPM,{s:{r:1,c:0},e:{r:1,c:6}});
+  for(let r=2;r<pmRows.length-1;r++) styleDataRow(wsPM,r,7,r%2===0);
+  styleTotalRow(wsPM,pmRows.length-1,7);
+  XLSX.utils.book_append_sheet(wb,wsPM,'📈 Projects Mirror');
+
+  const stamp=`${now.getFullYear()}-${String(now.getMonth()+1).padStart(2,'0')}-${String(now.getDate()).padStart(2,'0')}`;
+  XLSX.writeFile(wb,`Elkamal_Pro_${stamp}.xlsx`);
+  const info=document.getElementById('last-export-info');
+  info.style.display='flex';
+  document.getElementById('last-export-time').textContent=`آخر تصدير: ${now.toLocaleString('ar-EG')}`;
+  toast('📥 تم تحميل الإكسيل الاحترافي بنجاح!');
+}
+
+// ═══════════════════════════════════════════
+//  BACKUP / RESTORE
+// ═══════════════════════════════════════════
+function exportBackup() {
+  const data={workers:DB.get('workers'),projects:DB.get('projects'),records:DB.get('records'),cash:DB.get('cash'),exportedAt:new Date().toISOString()};
+  const blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'});
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(blob);
+  a.download=`Elkamal_Backup_${new Date().toISOString().slice(0,10)}.json`;
+  a.click();
+  toast('📦 تم تصدير النسخة الاحتياطية!');
+}
+
+function importBackup(event) {
+  const file=event.target.files[0];
+  if(!file) return;
+  const reader=new FileReader();
+  reader.onload=e=>{
+    try {
+      const data=JSON.parse(e.target.result);
+      if(confirm('هذا سيستبدل كل بياناتك الحالية. هل أنت متأكد؟')){
+        if(data.workers)  DB.set('workers',  data.workers);
+        if(data.projects) DB.set('projects', data.projects);
+        if(data.records)  DB.set('records',  data.records);
+        if(data.cash)     DB.set('cash',     data.cash);
+        renderDash(); toast('✅ تم الاستيراد بنجاح!');
+      }
+    } catch(err){ toast('❌ ملف غير صحيح','#ef4444'); }
+  };
+  reader.readAsText(file);
+  event.target.value='';
+}
+
+function clearAllData() {
+  if(confirm('⚠️ هذا سيحذف كل البيانات نهائياً. هل أنت متأكد؟')){
+    if(confirm('تأكيد أخير — هل تريد حذف كل شيء؟')){
+      ['workers','projects','records','cash'].forEach(k=>DB.set(k,[]));
+      renderDash(); toast('🗑️ تم حذف كل البيانات','#ef4444');
+    }
+  }
+}
+
+// ═══════════════════════════════════════════
+//  INIT
+// ═══════════════════════════════════════════
+renderDash();
+</script>
+
+<!-- WORKER DETAIL MODAL -->
+<div class="overlay" id="mo-worker-detail">
+  <div class="modal" style="max-height:90vh;overflow-y:auto">
+    <div class="modal-handle"></div>
+    <span class="modal-close" onclick="closeModal('mo-worker-detail')">✕</span>
+    <div class="modal-title" id="wd-title">👷 تفاصيل العامل</div>
+    <div id="wd-summary" style="margin-bottom:14px"></div>
+    <div style="font-weight:700;margin-bottom:8px;color:var(--gold);font-size:13px">📊 الأيام حسب المشروع</div>
+    <div id="wd-projects"></div>
+    <div style="font-weight:700;margin:14px 0 8px;color:var(--gold);font-size:13px">📅 السجلات التفصيلية</div>
+    <div id="wd-records"></div>
+    <button class="btn btn-primary" style="margin-top:16px;width:100%" onclick="exportWorkerExcel()">📥 تحميل Excel للعامل</button>
+  </div>
+</div>
+
+</body>
+</html>
